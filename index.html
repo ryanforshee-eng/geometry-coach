@@ -578,6 +578,262 @@ function g_28(){
     hint:'Multiply, then round to the fewest significant figures among the measurements.',steps:[`${a} × ${b} = ${+raw.toFixed(4)}`,`${a} has 2 sig figs, ${b} has 3 → keep 2`,`Area ≈ ${ans} cm²`]};
 }
 
+/* ---------- Test-style (Unit 1B) multiple choice ---------- */
+function toFracStr(v){if(Math.abs(v-Math.round(v))<1e-9)return fmtN(v);for(let d=2;d<=60;d++){const n=Math.round(v*d);if(Math.abs(n/d-v)<1e-9)return frac(n,d);}return fmtN(v);}
+function mcBuild(correct,fmt,explain,traps,fill){
+  const seen=new Set(),opts=[];const c=fmt(correct);seen.add(c);opts.push({t:c,ok:true,fb:explain});
+  for(const t of traps){if(t.v==null||(typeof t.v==='number'&&!isFinite(t.v)))continue;const s=fmt(t.v);if(seen.has(s))continue;seen.add(s);opts.push({t:s,ok:false,fb:t.fb});if(opts.length===4)break;}
+  let k=0;while(opts.length<4&&k<60){k++;const v=fill?fill():correct+pick([-4,-3,-2,-1,1,2,3,5]);const s=fmt(v);if(seen.has(s))continue;seen.add(s);opts.push({t:s,ok:false,fb:'Not this one. Work it out on paper, then plug your answer back in to check.'});}
+  return shuffle(opts);
+}
+const NAMES=[['Nate','Mac','the park'],['Maya','Ava','the library'],['Jordan','Sam','the store'],['Lily','Emma','the pool'],['Owen','Leo','the field']];
+BANK.t1=[
+ {q:'<b>MODELING</b> What geometric shape is modeled by a stripe on a flag?',o:[['line segment',1,'Yes. The stripe starts and stops at the edges of the flag, so it has two endpoints.'],['line',0,'A line goes on forever both ways. The stripe ends at the flag’s edges. Real objects with two ends are SEGMENTS.'],['plane',0,'The whole flag is like a plane; one stripe is a segment.'],['point',0,'A point has no length. The stripe has length.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by the edge of a ruler?',o:[['line segment',1,'Yes. It has two ends.'],['line',0,'A line never ends. The ruler’s edge stops at both ends, so it’s a segment.'],['ray',0,'A ray has one endpoint. The edge has two.'],['plane',0,'The flat face of the ruler is like a plane; the EDGE is a segment.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by a crosswalk line painted from one curb to the other?',o:[['line segment',1,'Yes. It starts at one curb and stops at the other.'],['line',0,'It stops at each curb, so it has two endpoints: a segment.'],['ray',0,'A ray has one endpoint. This has two.'],['point',0,'It has length, so it’s not a point.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by a pixel on a flat-screen television?',o:[['point',1,'Right. One tiny dot on the screen is a point.'],['plane',0,'The whole flat screen is like a plane. One single pixel is just a dot: a point.'],['line',0,'A line goes on forever. A pixel is a single dot.'],['line segment',0,'A segment has length between two endpoints. A pixel is a single dot.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by the top of a desk?',o:[['plane',1,'Yes. A flat surface models a plane.'],['point',0,'A point is a single location. The desktop is a whole flat surface.'],['line',0,'A line is one-dimensional. A desktop is a flat surface.'],['ray',0,'A ray is a one-dimensional path. A desktop is a flat surface.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by the beam of light from a flashlight?',o:[['ray',1,'Yes. It starts at the flashlight (one endpoint) and goes on in one direction.'],['line segment',0,'A segment has two endpoints. A light beam starts at one point and keeps going.'],['line',0,'A line goes both directions forever. The beam starts at the flashlight.'],['plane',0,'A plane is a flat surface, not a beam.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by a guitar string stretched between two pegs?',o:[['line segment',1,'Yes. It has two endpoints (the pegs).'],['line',0,'A line goes on forever. The string stops at the two pegs.'],['ray',0,'A ray has only one endpoint. The string has two.'],['point',0,'A point has no length. The string has length.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by a star in the night sky?',o:[['point',1,'Right. From far away it’s a single location: a point.'],['plane',0,'A plane is a flat surface. A star looks like a single dot.'],['ray',0,'A ray is a path with a starting point. A star looks like a single dot.'],['line segment',0,'A segment has length. A star looks like a single dot.']]},
+ {q:'<b>MODELING</b> What geometric shape is modeled by a sheet of notebook paper?',o:[['plane',1,'Yes. It’s a flat surface (we just pretend it goes on forever).'],['line',0,'A line has no width. Paper is a flat surface.'],['point',0,'A point is a single location. Paper is a flat surface.'],['line segment',0,'The <i>edge</i> of the paper is a segment, but the sheet is a plane.']]}
+];
+function planeFig(){
+  return `<svg viewBox="0 0 320 215" width="320" style="max-width:100%"><polygon points="20,170 80,40 300,40 240,170" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/><text x="280" y="62" font-style="italic" font-weight="700">P</text>
+  <line x1="88" y1="48" x2="215" y2="155" stroke="#1f2a37" stroke-width="2"/><text x="218" y="168" font-style="italic">ℓ</text>
+  <line x1="62" y1="91" x2="275" y2="112" stroke="#1f2a37" stroke-width="2"/><text x="280" y="116" font-style="italic">m</text>
+  <line x1="62" y1="12" x2="62" y2="126" stroke="#1f2a37" stroke-width="2"/><line x1="62" y1="126" x2="62" y2="170" stroke="#1f2a37" stroke-width="2" stroke-dasharray="3 4"/><line x1="62" y1="170" x2="62" y2="208" stroke="#1f2a37" stroke-width="2"/>
+  ${[[114,70,'A'],[150,100,'B'],[198,141,'C'],[95,94,'D'],[62,126,'E'],[62,30,'F'],[62,192,'G']].map(([x,y,l])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#2f5d8a"/><text x="${x+(l==='E'||l==='F'||l==='G'?-16:6)}" y="${y-6}" font-weight="700">${l}</text>`).join('')}</svg>`;
+}
+function t2(){
+  const inP=['A','B','C','D','E'],v=ri(0,3),fig=planeFig();
+  if(v===0){const base=pick(inP);const pool=shuffle(inP.filter(x=>x!==base)).slice(0,3).sort();
+    const wrongs=[];for(let i=0;i<60&&wrongs.length<3;i++){const out=pick(['F','G']);const two=shuffle(inP.filter(x=>x!==base)).slice(0,2);const t=[...two,out].sort();const s=t.join(', ');if(!wrongs.some(w=>w.s===s))wrongs.push({s,out});}
+    return {kind:'mc',prompt:`Name three points <b>coplanar</b> with point ${base}.`,svg:fig,hint:'Coplanar = in the same plane. Which points are actually ON plane P? Points above or below it don’t count.',
+      options:shuffle([{t:'Points '+pool.join(', '),ok:true,fb:'Yes. All of these lie in plane P.'},...wrongs.map(w=>({t:'Points '+w.s,ok:false,fb:`Point ${w.out} is ${w.out==='F'?'above':'below'} plane P (the line pokes through the plane at E), so it isn’t coplanar with ${base}.`}))])};}
+  if(v===1)return {kind:'mc',prompt:'Where does line FG intersect plane P?',svg:fig,hint:'Find where the vertical line pokes through the flat plane. The dotted part is underneath.',
+    options:shuffle([{t:'point E',ok:true,fb:'Right. E is where the line passes through the plane.'},{t:'point F',ok:false,fb:'F is above the plane.'},{t:'point G',ok:false,fb:'G is below the plane (the dotted part is hidden under it).'},{t:'point B',ok:false,fb:'B is where lines ℓ and m cross, not where line FG hits the plane.'}])};
+  if(v===2)return {kind:'mc',prompt:'Name the intersection of lines ℓ and m.',svg:fig,hint:'Where do the two lines in the plane cross?',
+    options:shuffle([{t:'point B',ok:true,fb:'Yes. B is on both lines.'},{t:'point A',ok:false,fb:'A is only on line ℓ.'},{t:'point D',ok:false,fb:'D is only on line m.'},{t:'point E',ok:false,fb:'E is on line FG and the plane, not on ℓ or m.'}])};
+  return {kind:'mc',prompt:'Which three points are <b>collinear</b>?',svg:fig,hint:'Collinear = on the same LINE.',
+    options:shuffle([{t:pick(['Points A, B, and C','Points F, E, and G']),ok:true,fb:'Yes. Those three lie on one line.'},{t:'Points A, B, and D',ok:false,fb:'A is on ℓ and D is on m. They’re coplanar, but not on one line.'},{t:'Points C, D, and E',ok:false,fb:'These are all in plane P (coplanar), but they’re not on one line.'},{t:'Points F, B, and G',ok:false,fb:'B isn’t on line FG.'}])};
+}
+function t3(){
+  const a=ri(8,30)/10,b=ri(10,40)/10,f1=v=>(+v.toFixed(1)).toString();const pos={C:0,E:a,D:a+b};
+  const svg=segDiagram(['C','E','D'],a,b,[f1(a)+' in.',f1(b)+' in.','']);
+  const paths=[['E','D','C'],['D','C','E'],['C','D','E'],['E','C','D'],['D','E','C'],['C','E','D']];const pth=pick(paths);
+  const tot=p=>Math.abs(pos[p[0]]-pos[p[1]])+Math.abs(pos[p[1]]-pos[p[2]]);const ans=tot(pth);
+  const leg=(x,y)=>`${x}→${y} = ${f1(Math.abs(pos[x]-pos[y]))}`;
+  const others=paths.filter(p=>Math.abs(tot(p)-ans)>1e-9).map(p=>({v:tot(p),fb:`That’s the length for the path ${p.join(' → ')}. This question’s path is ${pth.join(' → ')}. Trace it with your finger.`}));
+  const askO=[[`String for the path ${pth.join(' → ')}`,1],...shuffle(paths.filter(p=>p.join()!==pth.join())).slice(0,2).map(p=>[`String for the path ${p.join(' → ')}`,0,'Check the order of the pins in the question. Every version uses a different path.']),['Just the length of CD',0,'It asks for a path with two trips, not one segment.']];
+  return {ask:{o:askO},kind:'mc',prompt:`Three pins are inserted into a cork mat at points C, E, and D. The three pins are collinear. How much string is needed to reach from the pin at ${pth[0]} to the pin at ${pth[1]} and then to the pin at ${pth[2]}?`,svg,
+    hint:`Trace it with your finger: ${pth[0]} → ${pth[1]}, then ${pth[1]} → ${pth[2]}. Add the two trips. Every version of this question uses a different path, so don’t reuse an old answer.`,
+    options:mcBuild(ans,v=>f1(v)+' in.',`${leg(pth[0],pth[1])}, ${leg(pth[1],pth[2])}. Total = ${f1(ans)} in.`,[...shuffle(others),{v:a+b,fb:'That’s just the whole segment CD once. Follow the path trip by trip.'}])};
+}
+function t4(){
+  const [Y,A,Z]=pick([['Y','A','Z'],['J','K','L'],['R','S','T']]);const p=ri(10,40),k=ri(4,16),x=ri(3,12),az=k*x,yz=p+az;
+  const askAZ=(ok)=>({o:[['x',ok?0:1,'Look at the first words: what length or value do they want?'],[`the length of ${A}${Z}`,ok?1:0,'Look at the first words: what do they want?'],[`the length of ${Y}${Z}`,0,`${Y}${Z} is given (${yz}). They want something else.`],[`the length of ${Y}${A}`,0,`${Y}${A} is given (${p}).`]]});
+  if(Math.random()<.25)return {ask:askAZ(false),kind:'mc',prompt:`Find <b>x</b>. ${A} is between ${Y} and ${Z}, ${Y}${A} = ${p}, ${A}${Z} = ${k}x, and ${Y}${Z} = ${yz}.`,hint:`${Y}${A} + ${A}${Z} = ${Y}${Z}. This time they ask for x.`,
+    options:mcBuild(x,fmtN,`${p} + ${k}x = ${yz} → ${k}x = ${az} → x = ${x}.`,[{v:az,fb:`That’s ${A}${Z}. This question asks for x.`},{v:(yz+p)/k,fb:'Subtract, don’t add: '+p+' moves to the other side as −'+p+'.'},{v:yz/k,fb:`Subtract ${p} first, then divide by ${k}.`}])};
+  return {ask:askAZ(true),kind:'mc',prompt:`What is the length of ${A}${Z}? Use the following information: ${A} is between ${Y} and ${Z}, ${Y}${A} = ${p}, ${A}${Z} = ${k}x, and ${Y}${Z} = ${yz}.`,
+    hint:`“Between” means ${Y}${A} + ${A}${Z} = ${Y}${Z}. Solve for x, then find ${A}${Z}. Reread the question: it asks for ${A}${Z}.`,
+    options:mcBuild(az,fmtN,`${p} + ${k}x = ${yz} → ${k}x = ${az} → x = ${x}. ${A}${Z} = ${k}(${x}) = ${az}.`,
+      [{v:x,fb:`That’s x. The question asks for ${A}${Z} = ${k}x, so plug x back in.`},{v:p,fb:`That’s ${Y}${A}, the other piece.`},{v:yz+p,fb:`You added. “Between” means ${Y}${A} + ${A}${Z} = ${Y}${Z}, so subtract ${p} from ${yz}.`}])};
+}
+function t5(){
+  let a,c,b,d,x;do{a=ri(1,6);c=a+ri(2,13);b=ri(1,9);d=ri(1,9);x=(b+d)/(c-a);}while(Number.isInteger(x)||(c-a)>14);
+  const [A,B,C]=pick(LETTERS);
+  return {kind:'mc',prompt:`Use the following information to find x.<br>• ${B} is between ${A} and ${C}<br>• ${A}${B} = ${a===1?'':a}x + ${b}<br>• ${B}${C} = ${c}x − ${d}<br>• ${A}${B} ≅ ${B}${C}`,
+    hint:`≅ means “congruent” = the same length. So set ${A}${B} = ${B}${C} and solve.`,
+    options:mcBuild(x,toFracStr,`≅ means equal lengths: ${a===1?'':a}x + ${b} = ${c}x − ${d} → ${b} + ${d} = ${c}x − ${a===1?'':a}x → ${b+d} = ${c-a}x → x = ${toFracStr(x)}.`,
+      [{v:(d-b)/(c-a),fb:'Check your signs: moving −'+d+' to the other side makes it +'+d+'.'},{v:(b+d)/(a+c),fb:'When you move the x-terms to one side, you subtract them, not add.'},{v:(c-a)/(b+d),fb:'Your fraction is upside down. x = (number) ÷ (x-coefficient).'},{v:(b-d)/(c+a),fb:'Collect x’s on one side and numbers on the other, carefully.'}])};
+}
+function t6(){
+  let x,c,a,b,e,f;do{x=ri(4,10);c=ri(1,4);a=c+ri(1,2);b=(a-c)*x;e=pick([1,1.5,2,0.5]);f=ri(0,8);}while(b<2||!Number.isInteger(e*x));
+  const PQ=c*x,RS=e*x+f,PS=PQ*2+RS;const claimT=Math.random()<.5;const claim=claimT?PS:pick([2*PQ,PQ+RS,PS-RS+x,PS+PQ].filter(v=>v!==PS));
+  const ok=claim===PS;
+  const steps=`PQ ≅ QR → ${a}x − ${b} = ${c===1?'':c}x → x = ${x}. Then PQ = QR = ${PQ}, RS = ${fmtN(e)}(${x}) + ${f} = ${fmtN(RS)}. PS = ${PQ} + ${PQ} + ${fmtN(RS)} = ${fmtN(PS)}.`;
+  return {kind:'mc',prompt:`<i>True or false:</i> If PQ ≅ QR, with PQ = ${a}x − ${b}, QR = ${c===1?'':c}x, and RS = ${fmtN(e)}x${f?' + '+f:''}, then PS = ${fmtN(claim)}.`,
+    svg:`<svg viewBox="0 0 340 60" width="340" style="max-width:100%"><line x1="15" y1="35" x2="325" y2="35" stroke="#1f2a37" stroke-width="3"/>${[[15,'P'],[115,'Q'],[215,'R'],[325,'S']].map(([X,t])=>`<circle cx="${X}" cy="35" r="5" fill="#2f5d8a"/><text x="${X}" y="22" text-anchor="middle" font-weight="700">${t}</text>`).join('')}</svg>`,
+    hint:'PS is the WHOLE segment: PQ + QR + RS. Use ≅ to find x first.',
+    options:[{t:'True',ok:ok,fb:ok?'Yes! '+steps:'Not quite. '+steps},{t:'False',ok:!ok,fb:!ok?'Right. '+steps:'Check again. '+steps}]};
+}
+function t7(){
+  for(let k=0;k<300;k++){
+    const xs=shuffle([-5,-4,-3,-2,-1,0,1,2,3,4,5]).slice(0,4).sort((p,q)=>p-q),L=['A','B','C','D'],P={};L.forEach((l,i)=>P[l]=xs[i]);
+    const segs=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)segs.push([L[i]+L[j],xs[j]-xs[i]]);
+    const pairs=[];for(let i=0;i<segs.length;i++)for(let j=i+1;j<segs.length;j++)pairs.push([segs[i],segs[j]]);
+    const good=pairs.filter(([s,t])=>s[1]===t[1]),bad=pairs.filter(([s,t])=>s[1]!==t[1]);if(!good.length||bad.length<3)continue;
+    const g=pick(good),bs=shuffle(bad).slice(0,3);const nm=s=>pick([s,s[1]+s[0]]);
+    return {kind:'mc',prompt:'Use the number line. Which two line segments are <b>congruent</b>?',svg:numLine(-6,6,L.map(l=>({v:P[l],label:l}))),
+      hint:'Congruent segments have the same length. Find each length by subtracting the coordinates (or counting spaces).',
+      options:shuffle([{t:`Segments ${nm(g[0][0])} and ${nm(g[1][0])}`,ok:true,fb:`Yes: both are ${g[0][1]} units long.`},...bs.map(([s,t])=>({t:`Segments ${nm(s[0])} and ${nm(t[0])}`,ok:false,fb:`${s[0]} = ${s[1]} but ${t[0]} = ${t[1]}, so they aren’t the same length.`}))])};
+  }
+}
+function t8(){
+  let x1,y1,x2,y2;do{x1=ri(-9,6);y1=ri(-7,7);x2=ri(-5,9);y2=ri(-7,7);}while(x1===x2||y1===y2||(x1>=0&&y1>=0&&x2>=0&&y2>=0));
+  const p=v=>v<0?`(${fmtN(v)})`:fmtN(v),R=s=>`XY = √( ${s} )`;
+  return {kind:'mc',prompt:`Which equation can be used to find the distance between X${P(x1,y1)} and Y${P(x2,y2)}?`,
+    hint:'Distance = √( (x₂ − x₁)² + (y₂ − y₁)² ). Look for: x minus x, y minus y, and a PLUS between the squares.',
+    options:shuffle([
+      {t:R(`(${fmtN(x2)} − ${p(x1)})² + (${fmtN(y2)} − ${p(y1)})²`),ok:true,fb:'Yes: subtract x’s, subtract y’s, square, ADD, square root.'},
+      {t:R(`(${fmtN(x1)} − ${p(x2)})² − (${fmtN(y1)} − ${p(y2)})²`),ok:false,fb:'The squares get ADDED (a² + b² = c²), not subtracted.'},
+      {t:R(`(${fmtN(x2)} + ${p(x1)})² + (${fmtN(y2)} + ${p(y1)})²`),ok:false,fb:'You subtract the coordinates, not add them.'},
+      {t:R(`(${fmtN(x1)} − ${p(y1)})² + (${fmtN(x2)} − ${p(y2)})²`),ok:false,fb:'This subtracts x from y. Subtract x from x and y from y.'}])};
+}
+function t9(){
+  const f=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[5,6],[1,6],[2,5],[3,5]]),[n,d]=f;let P0,len;do{P0=ri(-8,2);len=d*ri(1,3);}while(P0+len>10||len<4);const Q=P0+len,ans=P0+len*n/d;
+  return {kind:'mc',prompt:`The coordinate of point X on PQ that is <b>${n}/${d}</b> of the distance from P to Q is ___.`,svg:numLine(P0-1,Q+1,[{v:P0,label:'P'},{v:Q,label:'Q'}]),
+    hint:'Length PQ first. Then find '+n+'/'+d+' of that length. Then START AT P and move that far.',
+    options:mcBuild(ans,fmtN,`PQ = ${fmtN(Q)} − ${sq(P0)} = ${len}. ${n}/${d} of ${len} = ${fmtN(len*n/d)}. Start at P: ${fmtN(P0)} + ${fmtN(len*n/d)} = ${fmtN(ans)}.`,
+      [{v:len*n/d,fb:`${fmtN(len*n/d)} is how FAR to move. You still have to start at P (${fmtN(P0)}) and move that far.`},{v:Q-len*n/d,fb:'You started at Q. “From P to Q” means start at P.'},{v:len,fb:'That’s the whole length PQ.'}])};
+}
+function t10(){
+  const [n,d]=pick([[2,3],[3,4],[1,3],[3,5],[2,5],[1,4]]),N=d*ri(12,60),true_=N*n/d;const isT=Math.random()<.5;
+  const claim=isT?true_:pick([true_-pick([5,10,15]),true_+pick([5,10,15]),Math.round(N*n/(d+1))]);const who=pick(['Kendra','Jasmine','Marcus','Tyler']);const item=pick(['her prom outfit','a new bike','concert tickets','a phone']);
+  const ok=claim===true_;const ex=`${n}/${d} of $${N} = $${N} ÷ ${d} × ${n} = $${true_}.`;
+  return {kind:'mc',prompt:`<b>RETAIL</b> <i>True or false:</i> ${who} needs to save $${N} to buy ${item}. ${who} figures that the $${claim} in the account is <b>${n}/${d}</b> of what is needed.`,
+    hint:`Find ${n}/${d} of ${N}: divide by ${d}, then multiply by ${n}. Is it ${claim}?`,
+    options:[{t:'True',ok,fb:(ok?'Yes! ':'Not quite. ')+ex},{t:'False',ok:!ok,fb:(!ok?'Right. ':'Check again. ')+ex+(ok?'':` That’s not $${claim}.`)}]};
+}
+function t11(){
+  const [m,n]=pick([[3,1],[1,3],[1,1],[2,1],[1,2],[3,2],[2,3],[1,4],[4,1]]),parts=m+n;let D0,len;do{D0=ri(-6,2);len=parts*ri(1,3);}while(D0+len>10||len<4);const F=D0+len,ans=D0+len*m/parts;
+  return {kind:'mc',prompt:`At what coordinate would you place point E so that it partitions DF in a ratio of <b>${m}:${n}</b>?`,svg:numLine(D0-1,F+1,[{v:D0,label:'D'},{v:F,label:'F'}]),
+    hint:`${m}:${n} means ${parts} equal parts total, and E is ${m} part${m>1?'s':''} from D. So E is ${m}/${parts} of the way.`,
+    options:mcBuild(ans,fmtN,`${m}:${n} → ${parts} parts. DF = ${len}, so each part is ${fmtN(len/parts)}. E = ${fmtN(D0)} + ${m} × ${fmtN(len/parts)} = ${fmtN(ans)}.`,
+      [{v:D0+len*n/parts,fb:`You flipped the ratio. E is ${m} parts from D (and ${n} from F).`},{v:len*m/parts,fb:'That’s how far to move. Start at D and move that far.'},{v:D0+(m!==n?len*m/n:len/3),fb:`A ratio of ${m}:${n} splits DF into ${parts} parts, so use ${m}/${parts}, not ${m}/${n}.`}])};
+}
+function t12(){
+  const [m,n]=pick([[1,4],[1,3],[2,3],[1,1],[3,1],[1,2],[2,1],[3,2]]),parts=m+n,L=Math.random()<.5?parts*ri(2,6):pick([20,24,30,18]),ans=L*m/parts;if(Math.abs(ans*12-Math.round(ans*12))>1e-9)return t12();const who=pick(['Ladd','Rosa','Kai','Dana']);
+  return {ask:{o:[['the distance from A to B (wall end to couch)',1],['the distance from B to C',0,'They ask how far from the LEFT end (A).'],['the length of the whole wall',0,`The wall is given: ${L} ft.`],['how many parts there are',0,'Counting parts is a step, not the answer.']]},kind:'mc',prompt:`<b>FURNITURE</b> ${who} wants a couch along a ${L}-foot wall, AC. The left side of the couch will be at point B so that the ratio of AB to BC is <b>${m}:${n}</b>. How far from the left end of the wall (A) should the couch go?`,
+    svg:segDiagram(['A','B','C'],m,n,['?','',L+' ft']),
+    hint:`${m}:${n} → ${parts} equal parts. AB is ${m} of them: ${m}/${parts} of ${L}.`,
+    options:mcBuild(ans,ftIn,`${m}:${n} → ${parts} parts. ${L} ÷ ${parts} = ${ftIn(L/parts)} per part. AB = ${m} parts = ${ftIn(ans)}.`,
+      [{v:L*m/n,fb:`A ratio of ${m}:${n} means ${parts} parts total, so AB = ${m}/${parts} of the wall, not ${m}/${n}.`},{v:m===1?L/n:L*m/(n),fb:`${m}:${n} isn’t ${m}/${n}. Count the parts: ${m} + ${n} = ${parts}.`},{v:L-ans,fb:'That’s BC, the other part.'},{v:L/2,fb:'Half only works for a 1:1 ratio.'}])};
+}
+function t13(){
+  let c,d,a,x,b;do{c=ri(2,5);d=ri(1,3);a=c+ri(1,4);x=ri(2,8);b=(a-c)*x-c*d;}while(b<1);
+  const PR=c*(x+d);const xw=(b+d)/(a-c);const askW=pick(['PS','PS','RS','PR','x']);const ans=askW==='PS'?2*PR:askW==='x'?x:PR;
+  const tr=[{v:x,fb:'That’s x. Plug it in to get the length they ask for.'},{v:PR,fb:'That’s PR (half). PS is the whole segment: double it.'},{v:2*PR,fb:`That’s PS, the whole segment. This question asks for ${askW}.`},{v:Number.isInteger(xw)?(askW==='x'?xw:askW==='PS'?2*(a*xw-b):a*xw-b):PR+x,fb:`Distribute: ${c}(x + ${d}) = ${c}x + ${c*d}, not ${c}x + ${d}.`}].filter(t=>t.v!==ans);
+  return {ask:{o:['x','PR','RS','PS'].map(w=>[w==='x'?'x':'the length of '+w,w===askW?1:0,w==='PS'?'PS is the whole segment. Is that what this one asks?':'Look at the words right after “What is…”.'])},kind:'mc',prompt:`What is ${askW==='x'?'the value of x':`the length of ${askW}`} when R is the midpoint of PS? PR = ${a}x − ${b} and RS = ${c}(x + ${d}).`,svg:barSVG(`${a}x − ${b}`,`${c}(x + ${d})`,'PS').replace(/>A</,'>P<').replace(/>M</,'>R<').replace(/>B</,'>S<'),
+    hint:`Midpoint → PR = RS. Distribute first. Then find what they ask for: <b>${askW}</b>. (The old test asked for PS. The retake asked for RS!)`,
+    options:mcBuild(ans,fmtN,`${a}x − ${b} = ${c}x + ${c*d} → ${a-c}x = ${b+c*d} → x = ${x}. PR = RS = ${PR}, PS = ${2*PR}. They asked for ${askW}: <b>${fmtN(ans)}</b>.`,tr)};
+  return {kind:'mc',prompt:`What is the length of PS when R is the <b>midpoint</b> of PS? PR = ${a}x − ${b} and RS = ${c}(x + ${d}).`,
+    svg:barSVG(`${a}x − ${b}`,`${c}(x + ${d})`,'PS = ?').replace(/>A</,'>P<').replace(/>M</,'>R<').replace(/>B</,'>S<'),
+    hint:`Midpoint → PR = RS. Distribute ${c}(x + ${d}) first. Then PS = PR + RS (twice PR).`,
+    options:mcBuild(ans,fmtN,`${a}x − ${b} = ${c}x + ${c*d} → ${a-c}x = ${b+c*d} → x = ${x}. PR = ${PR}, so PS = 2 × ${PR} = ${ans}.`,
+      [{v:x,fb:'That’s x. Plug it in to get PR, then double it.'},{v:PR,fb:'That’s PR, only half of PS. Double it.'},{v:Number.isInteger(xw)?2*(a*xw-b):PR+x,fb:`Distribute: ${c}(x + ${d}) = ${c}x + ${c*d}, not ${c}x + ${d}.`}])};
+}
+function t14(){
+  const [A,B,dest]=pick(NAMES),[n,d]=pick([[1,2],[1,2],[1,3],[2,3],[1,4],[3,4]]);let x1,y1,dx,dy;do{x1=ri(-6,4);y1=ri(-5,6);dx=d*ri(-3,4);dy=d*ri(-3,3);}while(!dx||!dy||Math.abs(x1+dx)>12||Math.abs(y1+dy)>12);
+  const x2=x1+dx,y2=y1+dy,ans=[x1+dx*n/d,y1+dy*n/d],fp=v=>P(v[0],v[1]);
+  const opts=[{t:fp(ans),ok:true,fb:`Change: across ${fmtN(dx)}, up/down ${fmtN(dy)}. ${n}/${d} of that is (${fmtN(dx*n/d)}, ${fmtN(dy*n/d)}). Start at ${A}’s house: ${fp(ans)}.`}];const seen=new Set([fp(ans)]);
+  for(const [v,fb] of [[[dx*n/d,dy*n/d],`That’s how far to move. Start at ${A}’s house ${P(x1,y1)} and add it.`],[[x2-dx*n/d,y2-dy*n/d],`You started at ${dest}. The question measures from ${A}’s house.`],[[(x1+x2)/2+ (n*2===d?1:0),(y1+y2)/2],n*2===d?'Close. Recheck the average of the x-coordinates.':`That’s the midpoint (½). The question says ${n}/${d}.`],[[ans[1],ans[0]],'x and y are swapped. Write (x, y).']]){const s=fp(v);if(!seen.has(s)){seen.add(s);opts.push({t:s,ok:false,fb});}if(opts.length===4)break;}
+  let g=0;while(opts.length<4&&g<50){g++;const v=[ans[0]+ri(-2,2),ans[1]+ri(-2,2)],s=fp(v);if(!seen.has(s)){seen.add(s);opts.push({t:s,ok:false,fb:'Not this one. Find the change in x and y, take the fraction of each, and add to the starting house.'});}}
+  return {kind:'mc',prompt:`<b>PARKS</b> ${A} wants to visit a friend, ${B}, before going to ${dest}. ${A}’s house is at ${P(x1,y1)}, and ${dest} is at ${P(x2,y2)}. ${B}’s house is <b>${n}/${d}</b> of the distance from ${A}’s house to ${dest}. Where is ${B}’s house?`,
+    hint:n*2===d?'½ of the distance = the midpoint: average the x’s and average the y’s.':`Find the change in x and in y, take ${n}/${d} of each, then add to ${A}’s house.`,options:shuffle(opts)};
+}
+
+/* ---------- retake-driven additions ---------- */
+function gridPts(A,B,lab){const pts=[A,B];const lo=Math.min(-7,...pts.flat())-1,hi=Math.max(7,...pts.flat())+1;const old={...GR};GR.lo=lo;GR.hi=hi;GR.S=Math.min(22,320/(hi-lo));
+  const svg=gridSVG([{t:'seg',a:A,b:B},{t:'pt',p:A,l:lab[0]},{t:'pt',p:B,l:lab[1]}],false);Object.assign(GR,old);return svg;}
+function fracSetup(dec){
+  for(let k=0;k<400;k++){
+    const useRatio=Math.random()<.5;let m,n,num,den;
+    if(useRatio){[m,n]=pick([[1,2],[2,1],[1,3],[3,1],[2,3],[3,2],[1,4],[3,4]]);num=m;den=m+n;}else{[num,den]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5]]);}
+    const A=[ri(-7,3),ri(-7,3)];if(!A[0]||!A[1])continue;let dx,dy;
+    if(dec){dx=ri(4,12)*pick([1,-1]);dy=ri(4,12)*pick([1,-1]);}else{dx=den*ri(-3,3);dy=den*ri(-3,3);}
+    if(!dx||!dy)continue;const B=[A[0]+dx,A[1]+dy];if(B.some(v=>Math.abs(v)>9))continue;
+    const k2=num/den,ans=[A[0]+k2*dx,A[1]+k2*dy];
+    if(dec&&ans.every(v=>Number.isInteger(v)))continue;if(ans.some(v=>Math.abs(v*10-Math.round(v*10))>1e-9))continue;
+    return {useRatio,m,n,num,den,A,B,dx,dy,k:k2,ans};
+  }
+}
+function t15(){
+  const S=fracSetup(Math.random()<.4);const {A,B,dx,dy,k,ans,num,den,useRatio,m,n}=S;const [L1,L2,L3]=pick([['A','B','C'],['Q','S','R'],['J','K','P']]);
+  const fp=v=>P(v[0],v[1]);const ask=useRatio?`What are the coordinates of ${L3} on ${L1}${L2} such that the ratio of ${L1}${L3} to ${L3}${L2} is <b>${m}:${n}</b>?`:`Find the coordinates of point ${L3} on ${L1}${L2} that is <b>${num}/${den}</b> of the distance from ${L1} to ${L2}.`;
+  const traps=[[[k*dx,k*dy],`That’s how far to MOVE: (${fmtN(k*dx)}, ${fmtN(k*dy)}). You forgot the last step: add it to the starting point ${L1}${fp(A)}.`],[[B[0]-k*dx,B[1]-k*dy],`You started at ${L2}. Start at ${L1}.`]];
+  if(useRatio&&m!==n)traps.push([[A[0]+dx*m/n,A[1]+dy*m/n],`${m}:${n} means ${m+n} parts, so ${L3} is ${m}/${m+n} of the way, not ${m}/${n}.`],[[A[0]+dx*n/(m+n),A[1]+dy*n/(m+n)],`You flipped the ratio: ${L1}${L3} is the ${m} part.`]);
+  traps.push([[ans[1],ans[0]],'x and y are swapped.']);
+  const opts=[{t:fp(ans),ok:true,fb:`Change from ${L1} to ${L2}: (${fmtN(dx)}, ${fmtN(dy)}). ${num}/${den} of it: (${fmtN(k*dx)}, ${fmtN(k*dy)}). Add to ${L1}: ${fp(ans)}.`}],seen=new Set([fp(ans)]);
+  for(const [v,fb] of traps){const s=fp(v);if(seen.has(s))continue;seen.add(s);opts.push({t:s,ok:false,fb});if(opts.length===4)break;}
+  let g=0;while(opts.length<4&&g<40){g++;const v=[ans[0]+ri(-2,2),ans[1]+ri(-2,2)],s=fp(v);if(!seen.has(s)){seen.add(s);opts.push({t:s,ok:false,fb:'Find the change, take the fraction of it, then ADD it to the starting point.'});}}
+  return {ask:{o:[[`a POINT on the segment: where ${L3} sits on the grid`,1],[`how far to move from ${L1} toward ${L2}`,0,`That’s a step along the way. The question wants where ${L3} actually IS, so you’ll still add that move to ${L1}.`],[`the change from ${L1} to ${L2}`,0,'That’s step 1, not the final answer.'],['the length of the segment',0,'It asks for coordinates, not a length.']]},kind:'mc',prompt:ask,svg:gridPts(A,B,[L1,L2]),hint:`1) Change from ${L1} to ${L2}. 2) Take ${useRatio?`${m}/${m+n}`:`${num}/${den}`} of it. 3) <b>ADD it to ${L1}</b>. Don’t skip step 3!`,options:shuffle(opts)};
+}
+function t16(){
+  const [A,B,dest]=pick(NAMES);const S=fracSetup(false);const {A:H,B:K,dx,dy,k,ans,num,den}=S;
+  const kTxt=S.useRatio?`${S.num}/${S.den}`:`${num}/${den}`;
+  return {ask:{o:[[`where ${B}’s house IS (a point on the map)`,1],[`how far ${A} walks to get to ${B}’s`,0,'That’s a step along the way. They want the house’s location, so add the move to the starting house.'],[`where ${dest} is`,0,`${dest} is given.`],[`the distance from ${A}’s house to ${dest}`,0,'They want a location (x, y), not a distance.']]},kind:'pt',ans,tol:.01,prompt:`<b>PARKS</b> ${A} wants to visit ${B} before going to ${dest}. ${A}’s house is at ${P(...H)}, and ${dest} is at ${P(...K)}. ${B}’s house is <b>${kTxt}</b> of the distance from ${A}’s house to ${dest}. Type the location of ${B}’s house.`,
+    traps:[{v:[k*dx,k*dy],k:'forgot to add the starting point',msg:`(${fmtN(k*dx)}, ${fmtN(k*dy)}) is how far to MOVE. Now add it to ${A}’s house ${P(...H)}. This is the exact step that cost points on the retake.`},{v:[K[0]-k*dx,K[1]-k*dy],k:'measured from the wrong end',msg:`You started at ${dest}. Start at ${A}’s house.`}].filter(t=>!(Math.abs(t.v[0]-ans[0])<.01&&Math.abs(t.v[1]-ans[1])<.01)),
+    hint:`Change: (${fmtN(K[0])} − ${sq(H[0])}, ${fmtN(K[1])} − ${sq(H[1])}). Take ${kTxt} of each, then ADD to ${A}’s house.`,
+    steps:[`Change = (${fmtN(dx)}, ${fmtN(dy)})`,`${kTxt} of it = (${fmtN(k*dx)}, ${fmtN(k*dy)})`,`Add to ${A}’s house: (${fmtN(H[0])} + ${sq(k*dx)}, ${fmtN(H[1])} + ${sq(k*dy)}) = ${P(...ans)}`]};
+}
+function ftIn(v){const ft=Math.floor(v+1e-9),inch=Math.round((v-ft)*12);return inch?`${ft} ft ${inch} in.`:`${ft} ft`;}
+
+/* ---------- Module 2 test-style ---------- */
+const deg=v=>fmtN(v)+'°';
+function angPick(L){return pick([['A','B','C','D'],['P','Q','R','S'],['J','K','L','M']]);}
+function u1(){
+  let x,p,r,q,s2;do{x=ri(4,15);p=ri(1,5);r=ri(1,5);q=ri(-10,15);s2=ri(-10,15);}while(p*x+q<12||r*x+s2<12||(p+r)*x+q+s2>170||p===r);
+  const [A,B,C,D]=angPick();const a1=p*x+q,a2=r*x+s2,t=a1+a2;const ask=pick(['x',`m∠${A}${B}${D}`,`m∠${D}${B}${C}`]);const ans=ask==='x'?x:ask.includes(A)?a1:a2;
+  const fmt=ask==='x'?fmtN:deg;
+  return {ask:{o:[['x',ask==='x'?1:0,'Look at what comes right after “Find”.'],[`m∠${A}${B}${D}`,ask.includes(`${A}${B}${D}`)?1:0,'Reread what they want.'],[`m∠${D}${B}${C}`,ask.includes(`${D}${B}${C}`)?1:0,'Reread what they want.'],[`m∠${A}${B}${C}`,0,`m∠${A}${B}${C} is given (${t}°).`]]},
+    kind:'mc',prompt:`${D} is in the interior of ∠${A}${B}${C}. m∠${A}${B}${D} = (${lin(p,q)})°, m∠${D}${B}${C} = (${lin(r,s2)})°, and m∠${A}${B}${C} = ${t}°. Find ${ask}.`,
+    svg:angleDiagram([C,D,A,B],a1,a2,[`(${lin(p,q)})°`,`(${lin(r,s2)})°`]),
+    hint:`Angle Addition: m∠${A}${B}${D} + m∠${D}${B}${C} = m∠${A}${B}${C}. Solve for x, then answer what they ask: ${ask}.`,
+    options:mcBuild(ans,fmt,`(${lin(p,q)}) + (${lin(r,s2)}) = ${t} → ${lin(p+r,q+s2)} = ${t} → x = ${x}. m∠${A}${B}${D} = ${a1}°, m∠${D}${B}${C} = ${a2}°.`,
+      [{v:x,fb:'That’s x. Plug it in to get the angle they ask for.'},{v:ask.includes(A)?a2:a1,fb:'That’s the other angle. Reread which one they ask for.'},{v:t,fb:'That’s the whole angle, which was given.'},{v:(s2-q)/(p-r),fb:'The two parts ADD to the whole. They’re not equal unless it’s a bisector.'}].filter(o=>o.v!==ans))};
+}
+function u2(){
+  let x,p,r,q,s2;do{x=ri(3,15);p=ri(1,6);r=ri(1,6);q=ri(-10,20);s2=(p-r)*x+q;}while(p===r||p*x+q<10||p*x+q>85||Math.abs(s2)>40);
+  const [A,B,C,D]=angPick();const half=p*x+q;const ask=pick(['x',`m∠${A}${B}${D}`,`m∠${A}${B}${C}`,`m∠${A}${B}${C}`]);const ans=ask==='x'?x:ask.endsWith(C)?2*half:half;
+  return {ask:{o:[['x',ask==='x'?1:0,'Look right after “Find”.'],[`m∠${A}${B}${D} (one half)`,ask===`m∠${A}${B}${D}`?1:0,'Reread what they want.'],[`m∠${A}${B}${C} (the whole angle)`,ask===`m∠${A}${B}${C}`?1:0,'Reread what they want.']]},
+    kind:'mc',prompt:`Ray ${B}${D} bisects ∠${A}${B}${C}. m∠${A}${B}${D} = (${lin(p,q)})° and m∠${D}${B}${C} = (${lin(r,s2)})°. Find ${ask}.`,
+    svg:angleDiagram([C,D,A,B],half,half,[`(${lin(p,q)})°`,`(${lin(r,s2)})°`]),
+    hint:'Bisects = cuts into two EQUAL angles. Set them equal, solve for x. The whole angle is twice one half.',
+    options:mcBuild(ans,ask==='x'?fmtN:deg,`${lin(p,q)} = ${lin(r,s2)} → x = ${x}. Each half = ${half}°, whole = ${2*half}°.`,
+      [{v:x,fb:'That’s x. Plug it in.'},{v:half,fb:`That’s one half (m∠${A}${B}${D}). Reread what they ask for.`},{v:2*half,fb:`That’s the whole angle. Reread what they ask for.`},{v:(180-q-s2)/(p+r),fb:'A bisector makes the halves EQUAL. Set them equal; don’t add to 180.'}].filter(o=>o.v!==ans))};
+}
+function u3(){
+  const sup=Math.random()<.5,T=sup?180:90,W=sup?'supplementary':'complementary';
+  if(Math.random()<.3){const a=ri(8,sup?170:82),ctx=pick([`A ramp makes a ${a}° angle with the ground`,`A ladder leans so it makes a ${a}° angle with the floor`,`Two roads meet so one angle measures ${a}°`]);
+    return {ask:{o:[[`the ${sup?'supplement':'complement'} of ${a}°`,1],[`the ${sup?'complement':'supplement'} of ${a}°`,0,`Read the word carefully: ${W}.`],[`${a}° itself`,0,'That’s given.']]},kind:'mc',prompt:`${ctx}. What is the measure of an angle that is <b>${W}</b> to it?`,hint:'Complementary → 90°. Supplementary → 180°. (C comes before S; 90 before 180.)',
+      options:mcBuild(T-a,deg,`${W} angles add to ${T}°: ${T} − ${a} = ${T-a}°.`,[{v:(sup?90:180)-a,fb:`Mix-up: ${W} means they add to ${T}°.`},{v:a,fb:'That’s the same angle. You need the one that adds with it.'},{v:T,fb:`${T}° is the total, not the missing angle.`}].filter(o=>o.v>0&&o.v!==T-a))};}
+  let x,p,r,q,s2;do{x=ri(3,20);p=ri(1,6);r=ri(1,6);q=ri(-10,20);s2=T-(p+r)*x-q;}while(p*x+q<5||r*x+s2<5||Math.abs(s2)>40);
+  const ask=pick(['x','m∠1','m∠2']),a1=p*x+q,a2=r*x+s2,ans=ask==='x'?x:ask==='m∠1'?a1:a2;const xw=((sup?90:180)-q-s2)/(p+r);
+  return {ask:{o:[['x',ask==='x'?1:0,'Look right after “Find”.'],['m∠1',ask==='m∠1'?1:0,'Reread which one they want.'],['m∠2',ask==='m∠2'?1:0,'Reread which one they want.']]},
+    kind:'mc',prompt:`∠1 and ∠2 are ${W}. m∠1 = (${lin(p,q)})° and m∠2 = (${lin(r,s2)})°. Find ${ask}.`,hint:`${W} → they add to ${T}°. Solve for x, then answer what they ask.`,
+    options:mcBuild(ans,ask==='x'?fmtN:deg,`(${lin(p,q)}) + (${lin(r,s2)}) = ${T} → x = ${x}. m∠1 = ${a1}°, m∠2 = ${a2}°.`,
+      [{v:x,fb:'That’s x. Plug it in.'},{v:ask==='m∠1'?a2:a1,fb:'That’s the other angle.'},{v:ask==='x'?xw:(ask==='m∠1'?p*xw+q:r*xw+s2),fb:`Mix-up: ${W} angles add to ${T}°, not ${sup?90:180}°.`}].filter(o=>isFinite(o.v)&&o.v!==ans))};
+}
+function u4(){
+  const vert=Math.random()<.5,other=vert?3:pick([2,4]);let x,p,r,q,s2;
+  if(vert){do{x=ri(3,20);p=ri(2,7);r=ri(1,6);q=ri(-15,20);s2=(p-r)*x+q;}while(p===r||p*x+q<15||p*x+q>165||Math.abs(s2)>40);}
+  else{do{x=ri(3,20);p=ri(1,6);r=ri(1,6);q=ri(-10,25);s2=180-(p+r)*x-q;}while(p*x+q<15||r*x+s2<15||Math.abs(s2)>60);}
+  const a1=p*x+q,ask=pick(['x',`m∠${other}`,'m∠1']),ans=ask==='x'?x:ask==='m∠1'?a1:r*x+s2;const xw=vert?(180-q-s2)/(p+r):(s2-q)/(p-r);
+  return {ask:{o:[['x',ask==='x'?1:0,'Look right after “Find”.'],['m∠1',ask==='m∠1'?1:0,'Reread which angle.'],[`m∠${other}`,ask===`m∠${other}`?1:0,'Reread which angle.']]},
+    kind:'mc',prompt:`Two lines intersect as shown. m∠1 = (${lin(p,q)})° and m∠${other} = (${lin(r,s2)})°. Find ${ask}.`,svg:crossFig,
+    hint:vert?'∠1 and ∠3 are across from each other: vertical angles are EQUAL.':`∠1 and ∠${other} are side by side on a line: a linear pair ADDS to 180°.`,
+    options:mcBuild(ans,ask==='x'?fmtN:deg,vert?`Vertical angles are equal: ${lin(p,q)} = ${lin(r,s2)} → x = ${x}. Both angles = ${a1}°.`:`Linear pair: (${lin(p,q)}) + (${lin(r,s2)}) = 180 → x = ${x}. m∠1 = ${a1}°, m∠${other} = ${r*x+s2}°.`,
+      [{v:x,fb:'That’s x. Plug it in.'},{v:ask==='x'?xw:p*xw+q,fb:vert?'These are vertical angles (across from each other), so set them EQUAL.':'These are a linear pair (side by side on a line), so they ADD to 180.'},{v:vert?180-a1:(ask==='m∠1'?r*x+s2:a1),fb:vert?'Vertical angles are equal, not supplementary.':'That’s the other angle of the pair.'}].filter(o=>isFinite(o.v)&&o.v>0&&o.v!==ans))};
+}
+function u5(){
+  const pr=pick([[1,3,'vertical angles'],[2,4,'vertical angles'],[1,2,'a linear pair'],[2,3,'a linear pair'],[3,4,'a linear pair'],[1,4,'a linear pair']]);
+  const opts=['vertical angles','a linear pair','complementary angles','congruent and adjacent'];
+  return {kind:'mc',prompt:`In the figure, ∠${pr[0]} and ∠${pr[1]} are…`,svg:crossFig,hint:'Across from each other → vertical (equal). Side by side along a straight line → linear pair (add to 180°).',
+    options:shuffle(opts.map(o=>({t:o,ok:o===pr[2],fb:o===pr[2]?(o==='vertical angles'?'Yes: across from each other, and equal.':'Yes: side by side on a line, adding to 180°.'):o==='complementary angles'?'Complementary means adding to 90°. These two make a straight line or sit across the X.':o==='congruent and adjacent'?'Adjacent angles on a line add to 180°; they’re only congruent if both are 90°.':(pr[2]==='vertical angles'?'They’re across from each other, not side by side.':'They’re side by side on a line, not across from each other.')})))};
+}
+function mcWrap(gen,opts={}){
+  return ()=>{const q=gen();if(q.kind==='mc')return q;
+    const ex=(q.steps||[]).map(plain).join(' → ');
+    if(q.kind==='pt'){const fp=v=>P(v[0],v[1]);const o=[{t:fp(q.ans),ok:true,fb:ex}],seen=new Set([fp(q.ans)]);
+      for(const t of q.traps||[]){const s=fp(t.v);if(!seen.has(s)){seen.add(s);o.push({t:s,ok:false,fb:t.msg});}}
+      for(const v of [[q.ans[1],q.ans[0]],[-q.ans[0],q.ans[1]],[q.ans[0],-q.ans[1]],[-q.ans[0],-q.ans[1]],[-q.ans[1],q.ans[0]]]){if(o.length>=4)break;const s=fp(v);if(!seen.has(s)){seen.add(s);o.push({t:s,ok:false,fb:'Check the rule for this transformation: which coordinate changes sign, and do they swap?'});}}
+      return {...q,kind:'mc',options:shuffle(o.slice(0,4))};}
+    const f=opts.fmt?opts.fmt:q.tol>=.5?(v=>fmtN(Math.round(v))+(opts.unit||'')):q.tol>.04?(v=>(+v).toFixed(1)+(opts.unit||'')):(v=>(opts.frac?toFracStr(v):fmtN(v))+(opts.unit||''));
+    return {...q,kind:'mc',options:mcBuild(q.ans,f,ex,(q.traps||[]).map(t=>({v:t.v,fb:t.msg})),opts.fill?()=>opts.fill(q):null)};};
+}
+
 /* ---------- curriculum ---------- */
 const LESSONS={
  'L1-1':{name:'1-1 The Geometric System',page:3,video:'undefined terms geometry point line plane',
@@ -602,11 +858,14 @@ const LESSONS={
    ideas:['Midpoint = the average of the endpoints: <b>M = ((x₁ + x₂)/2, (y₁ + y₂)/2)</b>.','Missing endpoint: take the step from A to M, then take the same step again past M.','A <b>segment bisector</b> passes through the midpoint, so AM = MB. Set them equal and solve.'],
    ex:'A(2, −3), M(5, 1). Step A→M = (+3, +4). B = (5 + 3, 1 + 4) = <b>(8, 5)</b>'},
  'U2A':{name:'2-1 Angles and Congruence',page:65,video:'angle addition postulate',
-   ideas:['Angles are classified by measure: <b>acute</b> &lt; 90°, <b>right</b> = 90°, <b>obtuse</b> between 90° and 180°, <b>straight</b> = 180°.','<b>Angle Addition Postulate</b>: if D is inside ∠ABC, then m∠ABD + m∠DBC = m∠ABC.','<b>Congruent</b> angles have equal measures. An <b>angle bisector</b> splits an angle into two congruent angles.','Polygons: named by number of sides (pentagon 5, hexagon 6, octagon 8…). <b>Regular</b> = all sides AND all angles equal.'],
+   ideas:['📖 <b>Read the ask:</b> they might want x, one part, or the whole angle. Same picture, different question.','Angles are classified by measure: <b>acute</b> &lt; 90°, <b>right</b> = 90°, <b>obtuse</b> between 90° and 180°, <b>straight</b> = 180°.','<b>Angle Addition Postulate</b>: if D is inside ∠ABC, then m∠ABD + m∠DBC = m∠ABC.','<b>Congruent</b> angles have equal measures. An <b>angle bisector</b> splits an angle into two congruent angles.','Polygons: named by number of sides (pentagon 5, hexagon 6, octagon 8…). <b>Regular</b> = all sides AND all angles equal.'],
    ex:'m∠ABD = (2x + 5)°, m∠DBC = (3x − 10)°, m∠ABC = 95°<br>5x − 5 = 95 → 5x = 100 → x = <b>20</b>'},
  'U2P':{name:'2-2 Angle Relationships',page:75,video:'vertical angles linear pair complementary supplementary',
    ideas:['<b>Complementary</b>: add to 90°. <b>Supplementary</b>: add to 180°.','<b>Linear pair</b>: side by side on a straight line → supplementary.','<b>Vertical angles</b>: across from each other where two lines cross → congruent (equal).','Algebra tip: equal angles → set expressions equal. Supplementary angles → add them and set the sum to 180.'],
    ex:'Vertical angles: (4x + 10)° and (6x − 20)°<br>4x + 10 = 6x − 20 → 30 = 2x → x = <b>15</b> (each angle is 70°)'},
+ 'L1T':{name:'How the Module 1 test asks it',page:null,video:'segment addition midpoint',
+   ideas:['<b>🚩 #1 rule: “fraction of the way” has THREE steps.</b> (1) Find the change from the start to the end. (2) Take the fraction of it. (3) <b>ADD it to the starting point.</b> Step 3 is the one that got skipped on the retake.','<b>The retake changes the question.</b> Same picture, different ask (RS instead of PS, D→C→E instead of E→D→C). Never reuse an old answer. Read the last sentence every time.','<b>Real objects with two ends</b> (a flag stripe, a ruler edge) are <b>segments</b>, not lines.','<b>≅ means “congruent” = the same length.</b> If AB ≅ BC, set AB = BC and solve.','<b>“B is between A and C”</b> → AB + BC = AC (the pieces add up to the whole).','<b>“R is the midpoint of PS”</b> → PR = RS, and PS = 2 × PR.','<b>Ratio a:b</b> → split into a + b equal parts. 1:4 means 5 parts, so AB is 1/5 of the whole.','<b>“k of the distance from P to Q”</b> → start at P, then move k of the length.','<b>The wrong answer choices are the usual mistakes:</b> x instead of the length, half instead of the whole, measuring from the wrong end. Before you pick, reread the LAST sentence: did you find what it asks for?','Word problem? Sketch it first. Trace the path with your finger.'],
+   ex:'R is the midpoint of PS, PR = 7x − 5, RS = 4(x + 1).<br>Distribute: 4x + 4. Set equal: 7x − 5 = 4x + 4 → 3x = 9 → x = 3.<br>PR = 16. <b>PS = 32</b> (not 3, not 16!)'},
  'L2-3':{name:'2-3 Two-Dimensional Figures',page:85,video:'perimeter and area on coordinate plane',
    ideas:['A <b>polygon</b> is a closed figure made of segments. Name it by its number of sides: triangle 3, quadrilateral 4, pentagon 5, hexagon 6, octagon 8.','<b>Regular</b> = all sides and all angles equal. <b>Concave</b> = it “caves in”; <b>convex</b> = it doesn’t.','On a coordinate plane: count grid units for horizontal/vertical sides; use the distance formula for slanted sides.','<b>Perimeter</b> = distance around. <b>Area</b>: rectangle = l × w, triangle = ½ × b × h.'],
    ex:'Triangle A(0, 0), B(6, 0), C(0, 8): AB = 6, AC = 8, BC = √(36 + 64) = 10<br>Perimeter = <b>24</b>, Area = ½ × 6 × 8 = <b>24</b>'},
@@ -655,6 +914,32 @@ const SKILLS={
  a4:{name:'Angle bisectors with algebra',lesson:'U2A',gen:g_a4},
  a2:{name:'Complementary & supplementary',lesson:'U2P',gen:g_a2},
  a3:{name:'Vertical angles & linear pairs',lesson:'U2P',gen:g_a3},
+ t1:{name:'Test-style: modeling with points, lines, planes',lesson:'L1T',gen:mcGen('t1')},
+ t2:{name:'Test-style: coplanar & collinear (3-D picture)',lesson:'L1T',gen:t2},
+ t3:{name:'Test-style: string between pins (paths)',lesson:'L1T',gen:t3},
+ t4:{name:'Test-style: “between” word problems',lesson:'L1T',gen:t4},
+ t5:{name:'Test-style: ≅ segments, solve for x',lesson:'L1T',gen:t5},
+ t6:{name:'Test-style: true/false, three segments',lesson:'L1T',gen:t6},
+ t7:{name:'Test-style: congruent segments on a number line',lesson:'L1T',gen:t7},
+ t8:{name:'Test-style: which distance equation?',lesson:'L1T',gen:t8},
+ t9:{name:'Test-style: fraction of the distance (number line)',lesson:'L1T',gen:t9},
+ t10:{name:'Test-style: true/false, fraction of an amount',lesson:'L1T',gen:t10},
+ t11:{name:'Test-style: partition in a ratio (number line)',lesson:'L1T',gen:t11},
+ t12:{name:'Test-style: ratio word problem (couch)',lesson:'L1T',gen:t12},
+ t13:{name:'Test-style: midpoint with distributing',lesson:'L1T',gen:t13},
+ t14:{name:'Test-style: fraction of the distance (map)',lesson:'L1T',gen:t14},
+ t15:{name:'Test-style: fraction/ratio on a grid (picture)',lesson:'L1T',gen:t15},
+ t16:{name:'Test-style: map word problem (type the point)',lesson:'L1T',gen:t16},
+ u1:{name:'Test-style: Angle Addition (find x or an angle)',lesson:'U2A',gen:u1},
+ u2:{name:'Test-style: angle bisectors',lesson:'U2A',gen:u2},
+ u3:{name:'Test-style: complementary & supplementary',lesson:'U2P',gen:u3},
+ u4:{name:'Test-style: vertical angles & linear pairs',lesson:'U2P',gen:u4},
+ u5:{name:'Test-style: name the angle pair',lesson:'U2P',gen:u5},
+ w23:{name:'Test-style: perimeter & area on a grid',lesson:'L2-3',gen:mcWrap(g_23)},
+ w24:{name:'Test-style: transformations',lesson:'L2-4',gen:mcWrap(g_24)},
+ w25:{name:'Test-style: 3-D figures (faces, edges, volume)',lesson:'L2-5',gen:mcWrap(g_25)},
+ w27:{name:'Test-style: greatest possible error',lesson:'L2-7',gen:mcWrap(g_27,{fmt:v=>(+(+v).toFixed(4)).toString().replace('-','−'),fill:q=>+(q.ans+pick([-1,1,2])*q.ans/2).toFixed(3)})},
+ w28:{name:'Test-style: significant figures',lesson:'L2-8',gen:mcWrap(g_28,{fill:q=>Number.isInteger(q.ans)&&q.ans<10?Math.max(1,q.ans+pick([-2,-1,1,2,3])):+(q.ans*pick([0.9,1.1,10,0.1])).toPrecision(2)})},
  b23:{name:'Perimeter & area on the coordinate plane',lesson:'L2-3',gen:g_23},
  b24:{name:'Transformations with coordinates',lesson:'L2-4',gen:g_24},
  b25:{name:'Prisms, pyramids & volume',lesson:'L2-5',gen:g_25},
@@ -669,20 +954,28 @@ const SKILLS={
  p3:{name:'Two-way tables: or, and, given',lesson:'PROB',gen:g_p3}
 };
 const M1=Object.keys(SKILLS).filter(k=>k[0]==='s');
-const WEEKS={W1:'Retake prep · Module 1 test on Thu, Nov 19',W2:'After the retake · Module 2 review (Nov 20–25)',W3:'Week of Nov 30 · Unit 3B preview + probability'};
+const WEEKS={W2:'Module 2, test-style · one session a day',W0:'Module 1, test-style (extra practice)',W1:'Module 1 skill practice',W3:'Unit 3B preview + probability'};
 const SESSIONS=[
- {id:'R1',wk:'W1',title:'1-1 & 1-2: Vocabulary, postulates, naming',sub:'Fri, Nov 13 · fast review',learn:['L1-1','L1-2'],skills:['s11a','s11b','s12a','s12b'],n:10},
- {id:'R2',wk:'W1',title:'1-3 & 1-4: Segments and distance',sub:'Sat, Nov 14 · fast review',learn:['L1-3','L1-4'],skills:['s13a','s13b','s14a','s14b'],n:10},
- {id:'R2b',wk:'W1',title:'Fix-it: distance formula, step by step',sub:'Fri, Nov 13 · built from what you missed last night',learn:['L1-4'],skills:['s14c','s14c','s14c','s14b','s13b'],n:10},
- {id:'R3',wk:'W1',title:'1-5 & 1-6: Fraction of the way',sub:'Sat, Nov 14 · fast review',learn:['L1-5','L1-6'],skills:['s15','s16'],n:8},
- {id:'R4',wk:'W1',title:'1-7: Midpoints and bisectors',sub:'Sun, Nov 15 · fast review + mixed (Mon: do a Smart Review)',learn:['L1-7'],skills:['s17a','s17b','s17c','s14b','s13b'],n:10},
- {id:'R5',wk:'W1',title:'Practice test #1: 1-1 to 1-7',sub:'Tue, Nov 17 · no hints, one try, like the real test. Then do a Smart Review on what you missed.',learn:null,test:true,skills:M1,n:15},
- {id:'R6',wk:'W1',title:'Practice test #2: final check',sub:'Wed, Nov 18 · a fresh set of questions the night before',learn:null,test:true,skills:M1,n:15},
- {id:'M1',wk:'W2',title:'2-1 & 2-2: Angles and angle relationships',sub:'Module 2 review',learn:['U2A','U2P'],skills:['a1','a4','a2','a3'],n:10},
- {id:'M2',wk:'W2',title:'2-3 & 2-4: Polygons and transformations',sub:'Module 2 review',learn:['L2-3','L2-4'],skills:['b23','a5','b24','b24'],n:10},
- {id:'M3',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Module 2 review',learn:['L2-5','L2-6'],skills:['b25','b26'],n:10},
- {id:'M4',wk:'W2',title:'2-7 & 2-8: Precision and measurement',sub:'Module 2 review',learn:['L2-7','L2-8'],skills:['b27','b27e','b28'],n:10},
- {id:'M5',wk:'W2',title:'Practice test: Module 2',sub:'No hints, one try, like the real test',learn:null,test:true,skills:['a1','a2','a3','a4','a5','b23','b24','b24','b25','b26','b27','b27e','b28'],n:15},
+ {id:'N1',wk:'W2',title:'2-1: Angle Addition & bisectors',sub:'Test-style · Day 1',learn:['U2A'],skills:['u1','u1','u2','u2','a5'],n:10},
+ {id:'N2',wk:'W2',title:'2-2: Angle pairs',sub:'Test-style · Day 2',learn:['U2P'],skills:['u3','u3','u4','u4','u5'],n:10},
+ {id:'N3',wk:'W2',title:'2-3 & 2-4: Polygons & transformations',sub:'Test-style · Day 3',learn:['L2-3','L2-4'],skills:['w23','a5','w24','w24'],n:10},
+ {id:'N4',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Test-style · Day 4',learn:['L2-5','L2-6'],skills:['w25','w25','b26'],n:10},
+ {id:'N5',wk:'W2',title:'2-7 & 2-8: Precision & significant figures',sub:'Test-style · Day 5',learn:['L2-7','L2-8'],skills:['b27','w27','w28','w28'],n:10},
+ {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'15 questions, no hints, one try · Day 6',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'N7',wk:'W2',title:'Mixed review: angles (the biggest part of Module 2)',sub:'Day 7',learn:null,skills:['u1','u2','u3','u4','u5'],n:12},
+ {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'New questions. Aim for 12/15 · Day 8',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'T0',wk:'W0',title:'Fix-it: ADD the starting point',sub:'Her #1 retake mistake (cost 4 points). Fraction of the way on a grid.',learn:['L1T'],skills:['t15','t15','t16','t16','t14'],n:10},
+ {id:'T1',wk:'W0',title:'Test-style 1: points, lines, planes & paths',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t1','t2','t2','t7','t3'],n:10},
+ {id:'T2',wk:'W0',title:'Test-style 2: segment algebra (≅, between, midpoint)',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t4','t5','t6','t13'],n:10},
+ {id:'T3',wk:'W0',title:'Test-style 3: distance, ratios & “fraction of the way”',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t8','t9','t11','t12','t14','t10','t15','t16'],n:12},
+ {id:'T4',wk:'W0',title:'Test-style practice test (15 questions)',sub:'No hints, one try. Aim for 12/15 before moving on. Take it again on another day for new questions.',learn:null,test:true,skills:['t1','t2','t3','t4','t5','t6','t7','t8','t9','t10','t11','t12','t13','t15','t16'],n:15},
+ {id:'R1',wk:'W1',title:'1-1 & 1-2: Vocabulary, postulates, naming',sub:'fast review',learn:['L1-1','L1-2'],skills:['s11a','s11b','s12a','s12b'],n:10},
+ {id:'R2',wk:'W1',title:'1-3 & 1-4: Segments and distance',sub:'fast review',learn:['L1-3','L1-4'],skills:['s13a','s13b','s14a','s14b'],n:10},
+ {id:'R2b',wk:'W1',title:'Fix-it: distance formula, step by step',sub:'step-by-step distance practice',learn:['L1-4'],skills:['s14c','s14c','s14c','s14b','s13b'],n:10},
+ {id:'R3',wk:'W1',title:'1-5 & 1-6: Fraction of the way',sub:'fast review',learn:['L1-5','L1-6'],skills:['s15','s16'],n:8},
+ {id:'R4',wk:'W1',title:'1-7: Midpoints and bisectors',sub:'fast review + mixed',learn:['L1-7'],skills:['s17a','s17b','s17c','s14b','s13b'],n:10},
+ {id:'R5',wk:'W1',title:'Practice test #1: 1-1 to 1-7',sub:'no hints, one try, like the real test. Then do a Smart Review on what you missed.',learn:null,test:true,skills:M1,n:15},
+ {id:'R6',wk:'W1',title:'Practice test #2: final check',sub:'a fresh set of questions',learn:null,test:true,skills:M1,n:15},
  {id:'C1',wk:'W3',title:'Conditional statements',sub:'Preview: Unit 3B',learn:['U3C'],skills:['c1'],n:7},
  {id:'C2',wk:'W3',title:'Parallel lines & transversals',sub:'Preview: Unit 3B',learn:['U3T'],skills:['c2'],n:8},
  {id:'S6',wk:'W3',title:'Probability refresh',sub:'Keep Unit 3 fresh',learn:['PROB'],skills:['p1','p2','p3'],n:8}
@@ -730,7 +1023,6 @@ function renderToday(){
   if(daysLeft>=0) h+=`<div class="fb hint" style="margin-top:0"><b>🎯 Module 1 retake: Thu, Nov 19${daysLeft===0?' (today, good luck!)':daysLeft===1?' (tomorrow)':` (${daysLeft} days away)`}.</b> ${daysLeft<=1?'Tonight: do “Midpoints, made visual” below (about 10 minutes), reread the cheat sheet, then get some sleep.':'One session a day: 4 fast reviews, then a practice test Tuesday and another Wednesday.'}${pt.length?` Your practice test scores: ${pt.map(l=>l.pct+'%').reverse().join(' → ')}.`:''}</div>`;
   if(!nm) h+=`<div class="card"><h3>First time here? What’s your first name?</h3><div class="ans"><input id="nmIn" placeholder="First name" autocomplete="off"><button class="btn" onclick="setName()">Save</button></div><p class="small muted" style="margin-bottom:0">It’s only saved on this device.</p></div>`;
   if(!storageOK) h+=`<div class="fb hint">This browser isn’t letting the page save progress. Try opening it in Chrome or Safari directly (not a private window).</div>`;
-  h+=`<div class="card hero" style="border-color:var(--accent)"><span class="tag" style="background:var(--accent-2);color:var(--accent)">New · 10 minutes</span><h2 style="margin:10px 0 4px">Midpoints, made visual</h2><p class="muted" style="margin:0 0 12px">Watch it step by step on a grid, then tap the answer. No typing.</p><div class="example" style="margin:0 0 12px"><b>Cheat sheet</b><br>• Midpoint = average the x’s, average the y’s<br>• Missing endpoint = same step again, past M<br>• Bisector = solve for x, then double for the whole segment<br>• Distance = subtract, square, add, square root<br>• Ratio a:b → a ÷ (a + b) of the way</div><div class="row"><button class="btn orange" onclick="startWalk('endpoint')">1. Missing endpoint</button><button class="btn alt" onclick="startWalk('midpoint')">2. Midpoint</button><button class="btn alt" onclick="showBisector()">3. Bisector problems</button></div></div>`;
   if(nx){
     const i=SESSIONS.indexOf(nx);
     h+=`<div class="card hero"><span class="tag">Session ${i+1} · ${esc(nx.sub)}</span><h2 style="margin:10px 0 4px">${esc(nx.title)}</h2>
@@ -744,6 +1036,7 @@ function renderToday(){
     h+=`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(label)}</h3><span class="tag ${doneN===list.length?'good':''}">${doneN}/${list.length} done</span></div><ul class="path">`+list.map(s=>{const i=SESSIONS.indexOf(s),d=state.sessions[s.id],isNext=nx&&nx.id===s.id;
       return `<li><span class="dot ${d?'done':isNext?'next':''}">${d?'✓':i+1}</span><span class="t">${esc(s.title)}<small>${esc(s.sub)}${d?` · best ${d.best}%`:''}</small></span><button class="btn ${d?'ghost':'alt'}" onclick="startSession('${s.id}')">${d?'Redo':'Start'}</button></li>`;}).join('')+`</ul></div>`;
   }
+  h+=`<div class="card"><span class="tag" style="background:var(--accent-2);color:var(--accent)">Module 1 · visual practice</span><h2 style="margin:10px 0 4px">Midpoints, made visual</h2><p class="muted" style="margin:0 0 12px">Watch it step by step on a grid, then tap the answer. No typing.</p><div class="example" style="margin:0 0 12px"><b>Cheat sheet</b><br>• Midpoint = average the x’s, average the y’s<br>• Missing endpoint = same step again, past M<br>• Bisector = solve for x, then double for the whole segment<br>• Distance = subtract, square, add, square root<br>• Ratio a:b → a ÷ (a + b) of the way</div><div class="row"><button class="btn orange" onclick="startWalk('endpoint')">1. Missing endpoint</button><button class="btn alt" onclick="startWalk('midpoint')">2. Midpoint</button><button class="btn alt" onclick="showBisector()">3. Bisector problems</button></div></div>`;
   h+=`<div class="card"><h3>Coming in December</h3><p class="muted small" style="margin:0">Unit 3B: Logical Arguments and Line Relationships. Full lessons will be added here as the class gets to them.</p></div>
   <p class="small muted">Off days are fine. The plan picks up where you left off. Tip: press <b>Enter</b> to check an answer.</p>`;
   main.innerHTML=h;
@@ -859,7 +1152,7 @@ function buildQueue(skills,n){const q=[];const pool=shuffle(skills);for(let i=0;
 function startSession(id){const s=SESSIONS.find(x=>x.id===id);run={mode:'session',sess:s,test:!!s.test,queue:buildQueue(s.skills,s.n),i:0,results:[],phase:s.learn?'learn':'q'};newQ();render();window.scrollTo(0,0);}
 function startSkill(k){run={mode:'skill',skill:k,queue:buildQueue([k],5),i:0,results:[],phase:'q'};newQ();render();window.scrollTo(0,0);}
 function startSmart(){const w=weakSkills();if(!w.length)return;run={mode:'smart',queue:buildQueue(w,6),i:0,results:[],phase:'q'};newQ();render();window.scrollTo(0,0);}
-function newQ(){if(!run.queue||run.i>=run.queue.length)return;const k=run.queue[run.i];run.q=Object.assign({skill:k},SKILLS[k].gen());run.tries=0;run.hint=false;run.done=false;run.fb='';run.sel=null;run.trapK=null;}
+function newQ(){if(!run.queue||run.i>=run.queue.length)return;const k=run.queue[run.i];run.q=Object.assign({skill:k},SKILLS[k].gen());run.tries=0;run.hint=false;run.done=false;run.fb='';run.sel=null;run.trapK=null;run.askDone=false;run.askFb='';run.askOpts=run.q.ask?shuffle(run.q.ask.o):null;}
 function quit(){run=null;render();}
 
 function learnCard(L,withStart){
@@ -883,6 +1176,11 @@ function renderRun(){
   h+=`<div class="card"><div class="qhead"><span>Question ${run.i+1} of ${n}</span><span class="tag">${esc(SKILLS[q.skill].name)}</span></div>
   <div class="bar"><i style="width:${100*run.i/n}%"></i></div>
   <div class="prompt">${q.prompt}</div>${q.svg?`<div class="diagram">${q.svg}</div>`:''}`;
+  if(q.ask&&!run.test&&!run.askDone){
+    h+=`<div class="fb hint" style="margin-top:0"><b>📖 Read it first.</b> Before you solve it: what does this question ask you to find?</div><div class="opts" style="margin-top:10px">`+run.askOpts.map((o,i)=>`<button class="opt ${run.askWrong&&run.askWrong.includes(i)?'wrong':''}" ${run.askWrong&&run.askWrong.includes(i)?'disabled':''} onclick="askPick(${i})">${o[0]}</button>`).join('')+`</div>${run.askFb}</div>`;
+    main.innerHTML=h;return;
+  }
+  if(q.ask&&!run.test)h+=`<div class="small" style="margin:-4px 0 12px;color:var(--good)">✓ Finding: <b>${run.q.ask.o.find(o=>o[1])[0]}</b></div>`;
   if(q.kind==='mc'){
     h+=`<div class="opts">`+q.options.map((o,i)=>{let c='opt';if(run.done&&o.ok)c+=' right';else if(run.wrongPicks&&run.wrongPicks.includes(i))c+=' wrong';else if(run.sel===i)c+=' sel';
       return `<button class="${c}" ${run.done||(run.wrongPicks&&run.wrongPicks.includes(i))?'disabled':''} onclick="run.sel=${i};render()">${o.t}</button>`;}).join('')+`</div>`;
@@ -909,6 +1207,8 @@ function renderRun(){
 }
 let lastFocus=null;
 function ins(c){const inp=lastFocus||document.getElementById('a1');if(!inp)return;const s=inp.selectionStart??inp.value.length;inp.value=inp.value.slice(0,s)+c+inp.value.slice(inp.selectionEnd??s);inp.focus();inp.setSelectionRange(s+1,s+1);}
+function askPick(i){const o=run.askOpts[i];if(o[1]){run.askDone=true;run.askFb='';run.askWrong=null;if(!run.askMissed){}}else{run.askMissed=true;run.askWrong=[...(run.askWrong||[]),i];state.askMiss=(state.askMiss||0)+1;run.askFb=`<div class="fb bad"><b>Read it again, slowly.</b> ${o[2]||'That’s not what it asks for.'}</div>`;save();}
+  if(run.askDone){state.askTotal=(state.askTotal||0)+1;if(run.askMissed)state.askMissQ=(state.askMissQ||0)+1;save();}render();}
 function showHint(){run.hint=true;keepInputs();run.fb+=`<div class="fb hint">💡 ${run.q.hint}${videoLinks(run.q.skill)}</div>`;render();}
 function keepInputs(){const a=document.getElementById('a1'),b=document.getElementById('a2');if(a)run.v1=a.value;if(b)run.v2=b.value;if(run.q&&run.q.kind==='multi')run.fv=run.q.fields.map((f,i)=>{const e=document.getElementById('f'+i);return e?e.value:'';});}
 function near(a,b,t){return Math.abs(a-b)<=t;}
@@ -961,7 +1261,7 @@ function check(){
 }
 function fmtAns(q){const a=q.ans;if(q.tol>.04)return '≈ '+a.toFixed(1);if(Math.abs(a-Math.round(a))<1e-9)return fmtN(a);for(let d=2;d<=200;d++){const n=Math.round(a*d);if(Math.abs(n/d-a)<1e-9)return frac(n,d)+(q.tol<.01?` (≈ ${(+a.toFixed(3))})`:'');}return fmtN(a);}
 function stepsHTML(q){return `<div style="margin-top:8px"><b>How it works:</b><ol class="steps">${q.steps.map(s=>`<li class="mono">${s}</li>`).join('')}</ol></div>`;}
-function nextQ(){run.i++;run.wrongPicks=null;run.v1='';run.v2='';run.fv=null;run.fstat=null;if(run.i>=run.queue.length){finish();}else newQ();render();window.scrollTo(0,0);}
+function nextQ(){run.askMissed=false;run.askWrong=null;run.i++;run.wrongPicks=null;run.v1='';run.v2='';run.fv=null;run.fstat=null;if(run.i>=run.queue.length){finish();}else newQ();render();window.scrollTo(0,0);}
 function finish(){
   run.phase='summary';
   const r=run.results,clean=r.filter(x=>x.clean).length,pct=Math.round(100*clean/r.length);
@@ -1006,7 +1306,7 @@ const V={
  suppAlg:['Equation practice with supplementary angles',KA+'/math/engageny-geo/geo-1/geo-1b-point/v/example-using-algebra-to-find-measure-of-supplementary-angles'],
  vert:['Vertical angles',KA+'/math/geometry/hs-geo-foundations/hs-geo-angles/v/angles-at-the-intersection-of-two-lines']
 };
-const SKILL_VIDEOS={s14c:['distPy','dist'],s11a:['terms','euclid'],s11b:['euclid'],s12a:['lines','rays'],s12b:['planes'],s13a:['measure'],s13b:['measure'],s14a:['measure'],s14b:['distPy','dist'],s15:['divide'],s16:['divide'],s17a:['mid'],s17b:['mid'],s17c:['mid'],a1:['angAdd'],a4:['angAdd'],a2:['compSupp','compAlg','suppAlg'],a3:['vert','suppAlg']};
+const SKILL_VIDEOS={u1:['angAdd'],u2:['angAdd'],u3:['compSupp','compAlg','suppAlg'],u4:['vert','suppAlg'],u5:['vert','compSupp'],t15:['divide'],t16:['divide'],t4:['measure'],t5:['measure'],t6:['measure'],t7:['measure'],t8:['dist'],t9:['divide'],t11:['divide'],t12:['divide'],t13:['mid'],t14:['divide','mid'],t2:['planes'],t1:['lines'],t3:['measure'],s14c:['distPy','dist'],s11a:['terms','euclid'],s11b:['euclid'],s12a:['lines','rays'],s12b:['planes'],s13a:['measure'],s13b:['measure'],s14a:['measure'],s14b:['distPy','dist'],s15:['divide'],s16:['divide'],s17a:['mid'],s17b:['mid'],s17c:['mid'],a1:['angAdd'],a4:['angAdd'],a2:['compSupp','compAlg','suppAlg'],a3:['vert','suppAlg']};
 function videoLinks(skill){
   const ks=SKILL_VIDEOS[skill];
   if(ks) return `<div class="vids">▶️ <b>Watch:</b> `+ks.map(k=>`<a href="${V[k][1]}" target="_blank" rel="noopener">${esc(V[k][0])}</a>`).join(' · ')+`</div>`;
@@ -1070,6 +1370,7 @@ function summaryText(){
   lines.push(`Geometry Coach: ${state.name?state.name+'’s':'my'} progress (${niceDate(todayStr())})`);
   lines.push(`This week: practiced ${st.daysWeek} day(s), ${st.wkProblems} problems, ${st.wkPct}% right on first try.`);
   lines.push(`Path: ${st.sessDone}/${SESSIONS.length} sessions done.${nextSession()?' Next: '+nextSession().title+'.':''}`);
+  if(state.askTotal)lines.push(`Reading check (“what does it ask for?”): right first try on ${state.askTotal-(state.askMissQ||0)} of ${state.askTotal} questions.`);
   const pts=state.log.filter(l=>l.title.startsWith('Practice test'));
   if(pts.length)lines.push(`Module 1 practice tests: ${pts.slice(0,4).reverse().map(l=>`${l.pct}% (${niceDate(l.date)})`).join(' → ')}.`);
   const m=Object.keys(SKILLS).filter(k=>status(k)==='mastered');
