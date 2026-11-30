@@ -954,16 +954,16 @@ const SKILLS={
  p3:{name:'Two-way tables: or, and, given',lesson:'PROB',gen:g_p3}
 };
 const M1=Object.keys(SKILLS).filter(k=>k[0]==='s');
-const WEEKS={W2:'Module 2, test-style · one session a day',W0:'Module 1, test-style (extra practice)',W1:'Module 1 skill practice',W3:'Unit 3B preview + probability'};
+const WEEKS={W2:'Module 2 test prep · test Thu, Dec 3',W0:'Module 1, test-style (extra practice)',W1:'Module 1 skill practice',W3:'Unit 3B preview + probability'};
 const SESSIONS=[
- {id:'N1',wk:'W2',title:'2-1: Angle Addition & bisectors',sub:'Test-style · Day 1',learn:['U2A'],skills:['u1','u1','u2','u2','a5'],n:10},
- {id:'N2',wk:'W2',title:'2-2: Angle pairs',sub:'Test-style · Day 2',learn:['U2P'],skills:['u3','u3','u4','u4','u5'],n:10},
- {id:'N3',wk:'W2',title:'2-3 & 2-4: Polygons & transformations',sub:'Test-style · Day 3',learn:['L2-3','L2-4'],skills:['w23','a5','w24','w24'],n:10},
- {id:'N4',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Test-style · Day 4',learn:['L2-5','L2-6'],skills:['w25','w25','b26'],n:10},
- {id:'N5',wk:'W2',title:'2-7 & 2-8: Precision & significant figures',sub:'Test-style · Day 5',learn:['L2-7','L2-8'],skills:['b27','w27','w28','w28'],n:10},
- {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'15 questions, no hints, one try · Day 6',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
- {id:'N7',wk:'W2',title:'Mixed review: angles (the biggest part of Module 2)',sub:'Day 7',learn:null,skills:['u1','u2','u3','u4','u5'],n:12},
- {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'New questions. Aim for 12/15 · Day 8',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'N1',wk:'W2',title:'2-1: Angle Addition & bisectors',sub:'Mon night (do with 2-2)',learn:['U2A'],skills:['u1','u1','u2','u2','a5'],n:10},
+ {id:'N2',wk:'W2',title:'2-2: Angle pairs',sub:'Mon night',learn:['U2P'],skills:['u3','u3','u4','u4','u5'],n:10},
+ {id:'N3',wk:'W2',title:'2-3 & 2-4: Polygons & transformations',sub:'Tue (do with 2-5 & 2-6)',learn:['L2-3','L2-4'],skills:['w23','a5','w24','w24'],n:10},
+ {id:'N4',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Tue',learn:['L2-5','L2-6'],skills:['w25','w25','b26'],n:10},
+ {id:'N5',wk:'W2',title:'2-7 & 2-8: Precision & significant figures',sub:'Wed, first',learn:['L2-7','L2-8'],skills:['b27','w27','w28','w28'],n:10},
+ {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'Wed, right after 2-7 & 2-8. Then review every miss.',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'N7',wk:'W2',title:'Mixed review: angles (the biggest part of Module 2)',sub:'Wed, if time: angles are the biggest part of the test',learn:null,skills:['u1','u2','u3','u4','u5'],n:12},
+ {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'Optional extra check. Aim for 12/15',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
  {id:'T0',wk:'W0',title:'Fix-it: ADD the starting point',sub:'Her #1 retake mistake (cost 4 points). Fraction of the way on a grid.',learn:['L1T'],skills:['t15','t15','t16','t16','t14'],n:10},
  {id:'T1',wk:'W0',title:'Test-style 1: points, lines, planes & paths',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t1','t2','t2','t7','t3'],n:10},
  {id:'T2',wk:'W0',title:'Test-style 2: segment algebra (≅, between, midpoint)',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t4','t5','t6','t13'],n:10},
@@ -1019,8 +1019,8 @@ function renderToday(){
   const greet=new Date().getHours()<12?'Good morning':new Date().getHours()<17?'Good afternoon':'Good evening';
   const nm=state.name||'';let h=`<h1>${greet}${nm?', '+esc(nm):''} 👋</h1><p class="sub">About 20–30 minutes a day. Do the next session, or a Smart Review if you’ve finished them all.</p>`;
   const pt=state.log.filter(l=>l.title.startsWith('Practice test #')).slice(0,2);
-  const daysLeft=Math.round((new Date(2026,10,19)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
-  if(daysLeft>=0) h+=`<div class="fb hint" style="margin-top:0"><b>🎯 Module 1 retake: Thu, Nov 19${daysLeft===0?' (today, good luck!)':daysLeft===1?' (tomorrow)':` (${daysLeft} days away)`}.</b> ${daysLeft<=1?'Tonight: do “Midpoints, made visual” below (about 10 minutes), reread the cheat sheet, then get some sleep.':'One session a day: 4 fast reviews, then a practice test Tuesday and another Wednesday.'}${pt.length?` Your practice test scores: ${pt.map(l=>l.pct+'%').reverse().join(' → ')}.`:''}</div>`;
+  const daysLeft=Math.round((new Date(2026,11,3)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
+  if(daysLeft>=0) h+=`<div class="fb hint" style="margin-top:0"><b>🎯 Module 2 test: Thu, Dec 3${daysLeft===0?' (today, good luck!)':daysLeft===1?' (tomorrow)':` (${daysLeft} days away)`}.</b> ${daysLeft>=3?'Tonight: 2-1 and 2-2 (angles). Tuesday: 2-3 through 2-6. Wednesday: 2-7 & 2-8, then Practice test #1.':daysLeft===2?'Today: 2-3 through 2-6. Tomorrow: 2-7 & 2-8, then Practice test #1.':daysLeft===1?'Today: 2-7 & 2-8, then Practice test #1. Review every miss, then sleep.':'Read every question twice. Underline what it asks.'} 📖 Read the last sentence of every question before you answer.</div>`;
   if(!nm) h+=`<div class="card"><h3>First time here? What’s your first name?</h3><div class="ans"><input id="nmIn" placeholder="First name" autocomplete="off"><button class="btn" onclick="setName()">Save</button></div><p class="small muted" style="margin-bottom:0">It’s only saved on this device.</p></div>`;
   if(!storageOK) h+=`<div class="fb hint">This browser isn’t letting the page save progress. Try opening it in Chrome or Safari directly (not a private window).</div>`;
   if(nx){
