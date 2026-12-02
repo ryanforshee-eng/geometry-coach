@@ -828,7 +828,7 @@ function mcWrap(gen,opts={}){
     const ex=(q.steps||[]).map(plain).join(' → ');
     if(q.kind==='pt'){const fp=v=>P(v[0],v[1]);const o=[{t:fp(q.ans),ok:true,fb:ex}],seen=new Set([fp(q.ans)]);
       for(const t of q.traps||[]){const s=fp(t.v);if(!seen.has(s)){seen.add(s);o.push({t:s,ok:false,fb:t.msg});}}
-      for(const v of [[q.ans[1],q.ans[0]],[-q.ans[0],q.ans[1]],[q.ans[0],-q.ans[1]],[-q.ans[0],-q.ans[1]],[-q.ans[1],q.ans[0]]]){if(o.length>=4)break;const s=fp(v);if(!seen.has(s)){seen.add(s);o.push({t:s,ok:false,fb:'Check the rule for this transformation: which coordinate changes sign, and do they swap?'});}}
+      for(const v of [[q.ans[1],q.ans[0]],[-q.ans[0],q.ans[1]],[q.ans[0],-q.ans[1]],[-q.ans[0],-q.ans[1]],[-q.ans[1],q.ans[0]],[q.ans[0]+1,q.ans[1]-1],[q.ans[0]-2,q.ans[1]+1],[q.ans[0]+2,q.ans[1]+2]]){if(o.length>=4)break;const s=fp(v);if(!seen.has(s)){seen.add(s);o.push({t:s,ok:false,fb:'Check the rule for this transformation: which coordinate changes sign, and do they swap?'});}}
       return {...q,kind:'mc',options:shuffle(o.slice(0,4))};}
     const f=opts.fmt?opts.fmt:q.tol>=.5?(v=>fmtN(Math.round(v))+(opts.unit||'')):q.tol>.04?(v=>(+v).toFixed(1)+(opts.unit||'')):(v=>(opts.frac?toFracStr(v):fmtN(v))+(opts.unit||''));
     return {...q,kind:'mc',options:mcBuild(q.ans,f,ex,(q.traps||[]).map(t=>({v:t.v,fb:t.msg})),opts.fill?()=>opts.fill(q):null)};};
@@ -898,6 +898,47 @@ function v5(){
       [{v:th/100,fb:'Divide by 360° (a full circle), not 100.'},{v:th/180,fb:'A full circle is 360°, not 180°.'},{v:two?angs[i]/360:1-ans,fb:two?'“Or” means add BOTH colors’ angles.':'That’s the chance of NOT landing there.'}].filter(t=>t.v<=1),()=>ri(5,95)/100)};
 }
 
+/* ---------- 11-1 Areas of quadrilaterals + 2-1 angle vocab ---------- */
+function quadSVG(type,L){const W=230,H=130;let shape='',labs='';
+  if(type==='rect'||type==='square'){shape=`<rect x="30" y="20" width="${type==='square'?100:170}" height="100" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/>`;labs=`<text x="${type==='square'?80:115}" y="136" text-anchor="middle" font-weight="700">${L.b}</text>${type==='rect'?`<text x="208" y="74" font-weight="700">${L.h}</text>`:''}`;}
+  if(type==='para'){shape=`<polygon points="30,120 170,120 210,20 70,20" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/><line x1="70" y1="20" x2="70" y2="120" stroke="#e07a3f" stroke-dasharray="5 4" stroke-width="2"/><rect x="70" y="110" width="10" height="10" fill="none" stroke="#e07a3f"/>`;labs=`<text x="100" y="136" text-anchor="middle" font-weight="700">${L.b}</text><text x="76" y="74" fill="#e07a3f" font-weight="700">${L.h}</text><text x="200" y="78" font-weight="700" fill="#5b6675">${L.s}</text>`;}
+  if(type==='trap'){shape=`<polygon points="20,120 210,120 160,20 70,20" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/><line x1="70" y1="20" x2="70" y2="120" stroke="#e07a3f" stroke-dasharray="5 4" stroke-width="2"/>`;labs=`<text x="115" y="14" text-anchor="middle" font-weight="700">${L.b1}</text><text x="115" y="136" text-anchor="middle" font-weight="700">${L.b2}</text><text x="76" y="74" fill="#e07a3f" font-weight="700">${L.h}</text>`;}
+  if(type==='rhom'||type==='kite'){const top=type==='kite'?35:20;shape=`<polygon points="115,${top-15} 190,70 115,125 40,70" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/><line x1="40" y1="70" x2="190" y2="70" stroke="#e07a3f" stroke-dasharray="5 4" stroke-width="2"/><line x1="115" y1="${top-15}" x2="115" y2="125" stroke="#2e8b57" stroke-dasharray="5 4" stroke-width="2"/>`;labs=`<text x="160" y="64" fill="#e07a3f" font-weight="700">${L.d1}</text><text x="120" y="105" fill="#2e8b57" font-weight="700">${L.d2}</text>`;}
+  return `<svg viewBox="0 0 ${W} ${H+15}" width="${W}">${shape}${labs}</svg>`;}
+function q1(){
+  const type=pick(['rect','square','para','para','trap','trap','rhom','kite']),u=pick(['cm','in.','ft','m']);
+  let A,svg,prompt,traps,ex,hint;
+  if(type==='rect'||type==='square'){const b=ri(3,20),h=type==='square'?b:ri(3,20);A=b*h;svg=quadSVG(type,{b:b+' '+u,h:h+' '+u});prompt=`Find the area of the ${type==='square'?'square':'rectangle'}.`;
+    traps=[{v:2*(b+h),fb:'That’s the perimeter (distance around). Area is the space inside: base × height.'},{v:b+h,fb:'Multiply, don’t add.'},{v:b*b*h,fb:'Area is just base × height.'}];ex=`A = ${b} × ${h} = ${A} ${u}²`;hint='A = base × height.';}
+  if(type==='para'){const b=ri(5,20),h=ri(3,14),sl=h+ri(1,5);A=b*h;svg=quadSVG(type,{b:b+' '+u,h:h+' '+u,s:sl+' '+u});prompt='Find the area of the parallelogram.';
+    traps=[{v:b*sl,fb:`${sl} is the slanted SIDE. Use the HEIGHT (the dashed line that makes a right angle): ${h}.`},{v:b*h/2,fb:'No ½ for a parallelogram. That’s for triangles, trapezoids, rhombuses and kites.'},{v:2*(b+sl),fb:'That’s the perimeter.'}];ex=`A = base × height = ${b} × ${h} = ${A} ${u}²`;hint='A = base × HEIGHT. The height is the dashed line at a right angle, not the slanted side.';}
+  if(type==='trap'){let b1,b2,h;do{b1=ri(3,14);b2=b1+ri(2,10);h=ri(2,12);}while(((b1+b2)*h)%2);A=(b1+b2)*h/2;svg=quadSVG(type,{b1:b1+' '+u,b2:b2+' '+u,h:h+' '+u});prompt='Find the area of the trapezoid.';
+    traps=[{v:(b1+b2)*h,fb:'Don’t forget the ½: A = ½(b₁ + b₂)h.'},{v:b1*b2*h/2,fb:'ADD the two bases first, then multiply by the height and ½.'},{v:b2*h,fb:'Use BOTH bases: average them (add, then ½).'}];ex=`A = ½(${b1} + ${b2})(${h}) = ½(${b1+b2})(${h}) = ${fmtN(A)} ${u}²`;hint='A = ½(b₁ + b₂) × h. Add the two parallel sides, multiply by the height, then halve.';}
+  if(type==='rhom'||type==='kite'){let d1,d2;do{d1=ri(4,20);d2=ri(4,20);}while((d1*d2)%2||d1===d2);A=d1*d2/2;svg=quadSVG(type,{d1:d1+' '+u,d2:d2+' '+u});prompt=`Find the area of the ${type==='rhom'?'rhombus':'kite'}. The diagonals are ${d1} ${u} and ${d2} ${u}.`;
+    traps=[{v:d1*d2,fb:'Don’t forget the ½: A = ½ × d₁ × d₂.'},{v:d1+d2,fb:'Multiply the diagonals, then take half.'},{v:(d1+d2)*2,fb:'That’s not a perimeter problem. Use ½ × d₁ × d₂.'}];ex=`A = ½ × ${d1} × ${d2} = ${fmtN(A)} ${u}²`;hint='Rhombus or kite: A = ½ × d₁ × d₂ (the two diagonals).';}
+  const inv=Math.random()<.25&&(type==='para'||type==='rect'||type==='trap');
+  if(inv){const ansH=type==='trap'?null:null;}
+  return {kind:'mc',prompt,svg,hint,options:mcBuild(A,v=>fmtN(v)+' '+u+'²',ex,traps.filter(t=>t.v!==A),()=>A+pick([-6,-4,-2,2,4,8]))};
+}
+function q2(){
+  const type=pick(['para','trap','rect']),u=pick(['cm','in.','ft']);let A,h,b,b1,b2,prompt,traps,ex;
+  if(type==='trap'){do{b1=ri(3,12);b2=b1+ri(2,10);h=ri(2,12);}while(((b1+b2)*h)%2);A=(b1+b2)*h/2;prompt=`A trapezoid has bases ${b1} ${u} and ${b2} ${u}, and an area of ${fmtN(A)} ${u}². Find the <b>height</b>.`;
+    traps=[{v:A/(b1+b2),fb:'You forgot the ½. Multiply the area by 2 first (or divide by ½(b₁ + b₂)).'},{v:2*A/b2,fb:'Use BOTH bases: b₁ + b₂.'},{v:A*2,fb:'Divide by the sum of the bases too.'}];ex=`${fmtN(A)} = ½(${b1} + ${b2})h → ${fmtN(A)} = ${fmtN((b1+b2)/2)}h → h = ${h} ${u}`;}
+  else{b=ri(4,16);h=ri(3,14);A=b*h;prompt=`A ${type==='para'?'parallelogram':'rectangle'} has an area of ${A} ${u}² and a base of ${b} ${u}. Find the <b>height</b>.`;
+    traps=[{v:A*b,fb:'Divide, don’t multiply: h = Area ÷ base.'},{v:A/b/2,fb:`No ½ for a ${type==='para'?'parallelogram':'rectangle'}.`},{v:A-b,fb:'Divide, don’t subtract.'}];ex=`${A} = ${b} × h → h = ${A} ÷ ${b} = ${h} ${u}`;}
+  return {ask:{o:[['the HEIGHT',1],['the area',0,'The area is given.'],['the base',0,'The base is given.']]},kind:'mc',prompt,hint:'Write the area formula, plug in what you know, then solve for the missing piece.',options:mcBuild(h,v=>fmtN(v)+' '+u,ex,traps.filter(t=>t.v!==h&&t.v>0))};
+}
+BANK.av=[
+ {q:'What is the <b>vertex</b> of ∠PQR?',o:[['point Q',1,'Yes. The vertex is always the MIDDLE letter.'],['point P',0,'The vertex is the middle letter of the name.'],['point R',0,'The vertex is the middle letter.'],['ray QP',0,'A ray is a side of the angle, not the vertex.']]},
+ {q:'Which name does <b>NOT</b> describe the angle with vertex B and points A and C on its sides?',o:[['∠BAC',1,'Right. That puts A in the middle, so it names a different angle.'],['∠ABC',0,'That one works: B is in the middle.'],['∠CBA',0,'That one works: B is in the middle.'],['∠B',0,'That one works when B is the only angle at that vertex.']]},
+ {q:'An angle that measures exactly 90° is…',o:[['a right angle',1,'Correct.'],['acute',0,'Acute is LESS than 90°.'],['obtuse',0,'Obtuse is between 90° and 180°.'],['straight',0,'Straight is exactly 180°.']]},
+ {q:'An angle that measures 38° is…',o:[['acute',1,'Yes, less than 90°.'],['obtuse',0,'Obtuse is more than 90°.'],['right',0,'Right is exactly 90°.'],['straight',0,'Straight is 180°.']]},
+ {q:'Two <b>opposite rays</b> form an angle that measures…',o:[['180°',1,'Yes: opposite rays make a straight line, a straight angle.'],['90°',0,'That would be perpendicular rays.'],['360°',0,'A full turn is 360°; opposite rays make a straight line.'],['0°',0,'Opposite rays point in opposite directions.']]},
+ {q:'Ray BD <b>bisects</b> ∠ABC. Which must be true?',o:[['m∠ABD = m∠DBC',1,'Yes. A bisector makes two equal angles.'],['m∠ABD + m∠DBC = 90°',0,'That’s only if ∠ABC is a right angle.'],['m∠ABD = m∠ABC',0,'∠ABD is HALF of ∠ABC.'],['m∠ABC = 180°',0,'A bisector can cut any angle in half.']]},
+ {q:'∠1 and ∠2 share a vertex and a side, but have no interior points in common. They are…',o:[['adjacent angles',1,'Correct.'],['vertical angles',0,'Vertical angles are ACROSS from each other at an intersection.'],['congruent angles',0,'Congruent means same measure, which isn’t stated.'],['complementary angles',0,'Complementary means they add to 90°, which isn’t stated.']]},
+ {q:'<b>Congruent</b> angles…',o:[['have the same measure',1,'Yes.'],['add to 90°',0,'That’s complementary.'],['add to 180°',0,'That’s supplementary.'],['share a side',0,'That’s part of adjacent.']]}
+];
+
 /* ---------- curriculum ---------- */
 const LESSONS={
  'L1-1':{name:'1-1 The Geometric System',page:3,video:'undefined terms geometry point line plane',
@@ -930,6 +971,9 @@ const LESSONS={
  'L1T':{name:'How the Module 1 test asks it',page:null,video:'segment addition midpoint',
    ideas:['<b>🚩 #1 rule: “fraction of the way” has THREE steps.</b> (1) Find the change from the start to the end. (2) Take the fraction of it. (3) <b>ADD it to the starting point.</b> Step 3 is the one that got skipped on the retake.','<b>The retake changes the question.</b> Same picture, different ask (RS instead of PS, D→C→E instead of E→D→C). Never reuse an old answer. Read the last sentence every time.','<b>Real objects with two ends</b> (a flag stripe, a ruler edge) are <b>segments</b>, not lines.','<b>≅ means “congruent” = the same length.</b> If AB ≅ BC, set AB = BC and solve.','<b>“B is between A and C”</b> → AB + BC = AC (the pieces add up to the whole).','<b>“R is the midpoint of PS”</b> → PR = RS, and PS = 2 × PR.','<b>Ratio a:b</b> → split into a + b equal parts. 1:4 means 5 parts, so AB is 1/5 of the whole.','<b>“k of the distance from P to Q”</b> → start at P, then move k of the length.','<b>The wrong answer choices are the usual mistakes:</b> x instead of the length, half instead of the whole, measuring from the wrong end. Before you pick, reread the LAST sentence: did you find what it asks for?','Word problem? Sketch it first. Trace the path with your finger.'],
    ex:'R is the midpoint of PS, PR = 7x − 5, RS = 4(x + 1).<br>Distribute: 4x + 4. Set equal: 7x − 5 = 4x + 4 → 3x = 9 → x = 3.<br>PR = 16. <b>PS = 32</b> (not 3, not 16!)'},
+ 'LQ':{name:'11-1 Areas of Quadrilaterals',page:629,video:'area of trapezoid parallelogram',
+   ideas:['<b>Rectangle / parallelogram:</b> A = base × <b>height</b>. The height is the straight-up dashed line (right angle), NOT the slanted side.','<b>Trapezoid:</b> A = ½(b₁ + b₂) × h. Add the two parallel sides, times the height, then half.','<b>Rhombus / kite:</b> A = ½ × d₁ × d₂ (multiply the diagonals, then half).','<b>Missing height?</b> Plug what you know into the formula and solve.','Area is in SQUARE units (cm², ft²). Perimeter is the distance around.'],
+   ex:'Trapezoid with bases 6 and 10, height 4: A = ½(6 + 10)(4) = ½(16)(4) = <b>32</b><br>Kite with diagonals 8 and 12: A = ½(8)(12) = <b>48</b>'},
  'LC':{name:'Circles: area, sectors & probability',page:null,video:'area of a sector',
    ideas:['<b>Circumference</b> (distance around): C = 2πr. <b>Area</b> (space inside): A = πr². Given the diameter? Cut it in half first.','<b>Sector</b> = a slice of the circle: A = (angle/360) × πr². It’s just a fraction of the whole circle.','<b>Equal slices:</b> 6 equal sectors → each is 1/6 of the area.','<b>Probability with shapes = PART ÷ WHOLE.</b> On a segment, use lengths. On a dartboard, use areas.','Circle inside a square → A(circle) ÷ A(square). Square inside a circle → A(square) ÷ A(circle). The small shape goes on top.','<b>Spinner:</b> P = angle ÷ 360°.'],
    ex:'Circle with d = 24 ft → r = 12 → A = π(12)² = 144π ≈ 452.39 ft²<br>A 51° sector with r = 2 m: (51/360) × π(2)² ≈ 1.78 m²<br>Circle r = 2 inside an 8 × 8 square: P = 4π/64 ≈ 20%'},
@@ -997,6 +1041,9 @@ const SKILLS={
  t14:{name:'Test-style: fraction of the distance (map)',lesson:'L1T',gen:t14},
  t15:{name:'Test-style: fraction/ratio on a grid (picture)',lesson:'L1T',gen:t15},
  t16:{name:'Test-style: map word problem (type the point)',lesson:'L1T',gen:t16},
+ q1:{name:'Areas of quadrilaterals',lesson:'LQ',gen:q1},
+ q2:{name:'Quadrilaterals: find the missing height',lesson:'LQ',gen:q2},
+ av:{name:'Angle vocabulary (2-1)',lesson:'U2A',gen:mcGen('av')},
  v1:{name:'Circle area & circumference',lesson:'LC',gen:v1},
  v2:{name:'Area of a sector',lesson:'LC',gen:v2},
  v3:{name:'Probability on a segment (part ÷ whole)',lesson:'LC',gen:v3},
@@ -1028,15 +1075,13 @@ const SKILLS={
 const M1=Object.keys(SKILLS).filter(k=>k[0]==='s');
 const WEEKS={W2:'Module 2 test prep · test Thu, Dec 3',W0:'Module 1, test-style (extra practice)',W1:'Module 1 skill practice',W3:'Unit 3B preview + probability'};
 const SESSIONS=[
- {id:'N1',wk:'W2',title:'2-1: Angle Addition & bisectors',sub:'Mon night (do with 2-2)',learn:['U2A'],skills:['u1','u1','u2','u2','a5'],n:10},
- {id:'N2',wk:'W2',title:'2-2: Angle pairs',sub:'Mon night',learn:['U2P'],skills:['u3','u3','u4','u4','u5'],n:10},
- {id:'N3',wk:'W2',title:'2-3 & 2-4: Polygons & transformations',sub:'Tue (do with 2-5 & 2-6)',learn:['L2-3','L2-4'],skills:['w23','a5','w24','w24'],n:10},
- {id:'N4',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Tue',learn:['L2-5','L2-6'],skills:['w25','w25','b26'],n:10},
- {id:'N5',wk:'W2',title:'2-7 & 2-8: Precision & significant figures',sub:'Wed, first',learn:['L2-7','L2-8'],skills:['b27','w27','w28','w28'],n:10},
- {id:'NC',wk:'W2',title:'Circles: area, sectors & probability',sub:'London asked for this one! Tue night or Wed',learn:['LC'],skills:['v1','v2','v2','v3','v4','v5'],n:10},
- {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'Wed, right after 2-7 & 2-8. Then review every miss.',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w25','b26','b27','w27','w28','v1','v2','v4'],n:16},
- {id:'N7',wk:'W2',title:'Mixed review: angles (the biggest part of Module 2)',sub:'Wed, if time: angles are the biggest part of the test',learn:null,skills:['u1','u2','u3','u4','u5'],n:12},
- {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'Optional extra check. Aim for 12/15',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w25','b26','b27','w27','w28','v1','v2','v4'],n:16},
+ {id:'N1',wk:'W2',title:'2-1: Angle vocab, Angle Addition & bisectors',sub:'Test lesson 2-1 (p. 69)',learn:['U2A'],skills:['u1','u2','u2','av','av'],n:10},
+ {id:'N2',wk:'W2',title:'2-2: Complementary vs. supplementary',sub:'Test lesson 2-2 (p. 75)',learn:['U2P'],skills:['u3','u3','u4','u5'],n:10},
+ {id:'NQ',wk:'W2',title:'11-1: Areas of quadrilaterals',sub:'Test lesson 11-1 (p. 629) · Wed night, first',learn:['LQ'],skills:['q1','q1','q1','q2'],n:10},
+ {id:'NC',wk:'W2',title:'2-3, 11-3 & 12-3: Circles, sectors & probability',sub:'Test lessons 2-3, 11-3, 12-3 · Wed night, second',learn:['LC'],skills:['v1','v2','v2','v3','v4','v5','w23'],n:12},
+ {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'Matches the 6 test lessons. 16 questions, no hints, one try. Wed night, third',learn:null,test:true,skills:['u1','u2','av','u3','u4','u5','w23','v1','q1','q1','q2','v2','v2','v3','v4','v5'],n:16},
+ {id:'N7',wk:'W2',title:'Mixed review: angles',sub:'Optional',learn:null,skills:['u1','u2','u3','u4','u5','av'],n:12},
+ {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'Optional: new questions. Aim for 13/16',learn:null,test:true,skills:['u1','u2','av','u3','u4','u5','w23','v1','q1','q1','q2','v2','v2','v3','v4','v5'],n:16},
  {id:'T0',wk:'W0',title:'Fix-it: ADD the starting point',sub:'Her #1 retake mistake (cost 4 points). Fraction of the way on a grid.',learn:['L1T'],skills:['t15','t15','t16','t16','t14'],n:10},
  {id:'T1',wk:'W0',title:'Test-style 1: points, lines, planes & paths',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t1','t2','t2','t7','t3'],n:10},
  {id:'T2',wk:'W0',title:'Test-style 2: segment algebra (≅, between, midpoint)',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t4','t5','t6','t13'],n:10},
@@ -1093,7 +1138,7 @@ function renderToday(){
   const nm=state.name||'';let h=`<h1>${greet}${nm?', '+esc(nm):''} 👋</h1><p class="sub">About 20–30 minutes a day. Do the next session, or a Smart Review if you’ve finished them all.</p>`;
   const pt=state.log.filter(l=>l.title.startsWith('Practice test #')).slice(0,2);
   const daysLeft=Math.round((new Date(2026,11,3)-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
-  if(daysLeft>=0) h+=`<div class="fb hint" style="margin-top:0"><b>🎯 Module 2 test: Thu, Dec 3${daysLeft===0?' (today, good luck!)':daysLeft===1?' (tomorrow)':` (${daysLeft} days away)`}.</b> ${daysLeft>=3?'Tonight: 2-1 and 2-2 (angles). Tuesday: 2-3 through 2-6. Wednesday: 2-7 & 2-8, then Practice test #1.':daysLeft===2?'Today: 2-3 through 2-6. Tomorrow: 2-7 & 2-8, then Practice test #1.':daysLeft===1?'Today: 2-7 & 2-8, then Practice test #1. Review every miss, then sleep.':'Read every question twice. Underline what it asks.'} 📖 Read the last sentence of every question before you answer.</div>`;
+  if(daysLeft>=0) h+=`<div class="fb hint" style="margin-top:0"><b>🎯 Module 2 test: Thu, Dec 3${daysLeft===0?' (today, good luck!)':daysLeft===1?' (tomorrow)':` (${daysLeft} days away)`}.</b> ${daysLeft>=3?'Tonight: 2-1 and 2-2 (angles). Tuesday: 2-3 through 2-6. Wednesday: 2-7 & 2-8, then Practice test #1.':daysLeft===2?'Today: 2-3 through 2-6. Tomorrow: 2-7 & 2-8, then Practice test #1.':daysLeft===1?'Tonight: 11-1 Areas of quadrilaterals, then Circles, sectors & probability, then Practice test #1. Review every miss, then sleep. (Transformations, 3-D figures and precision are NOT on this test.)':'Read every question twice. Underline what it asks.'} 📖 Read the last sentence of every question before you answer.</div>`;
   if(!nm) h+=`<div class="card"><h3>First time here? What’s your first name?</h3><div class="ans"><input id="nmIn" placeholder="First name" autocomplete="off"><button class="btn" onclick="setName()">Save</button></div><p class="small muted" style="margin-bottom:0">It’s only saved on this device.</p></div>`;
   if(!storageOK) h+=`<div class="fb hint">This browser isn’t letting the page save progress. Try opening it in Chrome or Safari directly (not a private window).</div>`;
   if(nx){
