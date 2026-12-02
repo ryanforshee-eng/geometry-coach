@@ -834,6 +834,70 @@ function mcWrap(gen,opts={}){
     return {...q,kind:'mc',options:mcBuild(q.ans,f,ex,(q.traps||[]).map(t=>({v:t.v,fb:t.msg})),opts.fill?()=>opts.fill(q):null)};};
 }
 
+/* ---------- Circles: area, sectors, geometric probability ---------- */
+const PI=Math.PI,r2=v=>(+v.toFixed(2)).toString(),pct=v=>Math.round(v*100)+'%';
+function sectorSVG(deg,lab,rlab){const R=70,cx=90,cy=85,a=deg*PI/180,x=cx+R*Math.cos(-a),y=cy+R*Math.sin(-a),big=deg>180?1:0;
+  return `<svg viewBox="0 0 180 175" width="180"><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff" stroke="#1f2a37" stroke-width="2"/><path d="M${cx} ${cy} L${cx+R} ${cy} A${R} ${R} 0 ${big} 0 ${x} ${y} Z" fill="#fbe9dd" stroke="#e07a3f" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="3"/><text x="${cx+14}" y="${cy-6}" font-size="13" font-weight="700" fill="#e07a3f">${lab}</text>${rlab?`<text x="${cx+R/2}" y="${cy+16}" text-anchor="middle" font-size="13" font-weight="600">${rlab}</text>`:''}</svg>`;}
+function v1(){
+  const useD=Math.random()<.45,r=ri(2,15)+(Math.random()<.25?.5:0),askA=Math.random()<.6,A=PI*r*r,C=2*PI*r;const given=useD?`a diameter of ${fmtN(2*r)} ft`:`a radius of ${fmtN(r)} ft`;
+  const ans=askA?A:C;
+  return {ask:{o:[['the AREA (space inside)',askA?1:0,'Reread: area or circumference?'],['the CIRCUMFERENCE (distance around)',askA?0:1,'Reread: area or circumference?'],[useD?'the radius':'the diameter',0,'That’s a step, not the answer.']]},
+    kind:'mc',prompt:`A circle has ${given}. Find its ${askA?'area':'circumference'}. Round to the nearest hundredth.`,svg:`<svg viewBox="0 0 160 150" width="160"><circle cx="80" cy="75" r="60" fill="#e2ecf6" stroke="#1f2a37" stroke-width="2"/>${useD?'<line x1="20" y1="75" x2="140" y2="75" stroke="#e07a3f" stroke-width="2.5"/>':'<line x1="80" y1="75" x2="140" y2="75" stroke="#e07a3f" stroke-width="2.5"/>'}<circle cx="80" cy="75" r="3"/><text x="${useD?80:110}" y="68" text-anchor="middle" font-weight="700" fill="#e07a3f">${useD?fmtN(2*r):fmtN(r)} ft</text></svg>`,
+    hint:`${useD?`Diameter ${fmtN(2*r)} → radius = half = ${fmtN(r)}. `:''}Area: A = πr². Circumference: C = 2πr.`,
+    options:mcBuild(ans,v=>r2(v)+(askA?' ft²':' ft'),`${useD?`r = ${fmtN(2*r)} ÷ 2 = ${fmtN(r)}. `:''}${askA?`A = π(${fmtN(r)})² = ${fmtN(r*r)}π ≈ ${r2(A)} ft²`:`C = 2π(${fmtN(r)}) ≈ ${r2(C)} ft`}.`,
+      [{v:askA?PI*4*r*r:PI*4*r,fb:useD?'You used the diameter as the radius. Cut it in half first.':'Use the radius, not double it.'},{v:askA?C:A,fb:askA?'That’s the circumference (2πr). Area is πr².':'That’s the area (πr²). Circumference is 2πr.'},{v:askA?PI*2*r:PI*r,fb:askA?'Square the radius: r² means r × r, not r × 2.':'Circumference is 2πr: don’t forget the 2.'}].filter(t=>r2(t.v)!==r2(ans)),()=>ans*pick([0.5,0.8,1.25,1.5,2.5]))};
+}
+function v2(){
+  const v=ri(0,2);
+  if(v===2){const th=pick([30,45,60,72,90,120]),S=ri(20,900),W=S*360/th;
+    return {ask:{o:[['the area of the WHOLE circle',1],['the area of the sector',0,'The sector’s area is given. They want the whole circle.'],['the angle',0,'The angle is given.']]},kind:'mc',prompt:`A ${th}° sector of a circle has an area of ${S} in². What is the area of the <i>whole</i> circle?`,svg:sectorSVG(th,th+'°',''),
+      hint:`Part ÷ whole: ${th}/360 = ${S}/x. Simplify ${th}/360 first.`,
+      options:mcBuild(W,v=>r2(v)+' in²',`${th}/360 = ${frac(th,360)}, so the sector is ${frac(th,360)} of the circle. Whole = ${S} × ${360/th} = ${r2(W)} in².`,[{v:S*th/360,fb:'You shrank it. The whole circle is BIGGER than the sector.'},{v:S*180/th,fb:'A full circle is 360°, not 180°.'},{v:S+360,fb:'Set up part/whole = part/whole and solve.'}],()=>W*pick([0.5,0.75,1.5]))};}
+  const useD=Math.random()<.35,r=ri(2,18),th=v===1?360/pick([4,6,8,12]):pick([30,40,45,51,60,72,100,120,130,150,210]),S=th/360*PI*r*r;
+  const desc=v===1?`A circle with radius ${r} in. is divided into ${360/th} equal sectors. What is the area of one sector?`:`Find the area of a sector with a central angle of ${th}° in a circle with ${useD?`diameter ${2*r} m`:`radius ${r} m`}. Round to the nearest hundredth.`;
+  const u=v===1?' in²':' m²';
+  return {kind:'mc',prompt:desc,svg:sectorSVG(th,th+'°',useD?'':r+(v===1?' in.':' m')),
+    hint:`Sector area = (angle/360) × πr²${useD?'. Use the RADIUS (half the diameter).':'.'}`,
+    options:mcBuild(S,v=>r2(v)+u,`(${th}/360) × π(${r})² = ${r2(S)}${u}.`,
+      [{v:PI*r*r,fb:'That’s the WHOLE circle. Multiply by the fraction angle/360.'},{v:th/360*PI*4*r*r,fb:'You used the diameter. Use the radius.'},{v:th/360*2*PI*r,fb:'That’s the arc length (uses 2πr). Area uses πr².'},{v:th/180*PI*r*r,fb:'A full circle is 360°, not 180°.'}].filter(t=>r2(t.v)!==r2(S)),()=>S*pick([0.5,1.5,2]))};
+}
+function v3(){
+  let a,b,c;do{a=ri(2,9);b=ri(2,9);c=ri(2,9);}while(a===b||b===c);const L=['W','X','Y','Z'],W=a+b+c,seg=pick([[0,'WX',a],[1,'XY',b],[2,'YZ',c]]),not=Math.random()<.4,ans=not?(W-seg[2])/W:seg[2]/W;
+  return {ask:{o:[[not?`P(NOT on ${seg[1]})`:`P(on ${seg[1]})`,1],[not?`P(on ${seg[1]})`:`P(NOT on ${seg[1]})`,0,'Read it again: on, or NOT on?'],[`the length of ${seg[1]}`,0,'The length is a step. They want a probability.']]},
+    kind:'mc',prompt:`Point A is chosen at random on WZ. WX = ${a}, XY = ${b}, and YZ = ${c}. What is the probability that A is ${not?'<b>not</b> ':''}on ${seg[1]}?`,
+    svg:`<svg viewBox="0 0 340 60" width="340" style="max-width:100%"><line x1="15" y1="35" x2="325" y2="35" stroke="#1f2a37" stroke-width="3"/>${(()=>{const xs=[15,15+310*a/W,15+310*(a+b)/W,325];return xs.map((X,i)=>`<circle cx="${X}" cy="35" r="5" fill="#2f5d8a"/><text x="${X}" y="22" text-anchor="middle" font-weight="700">${L[i]}</text>`).join('')+[a,b,c].map((v,i)=>`<text x="${(xs[i]+xs[i+1])/2}" y="54" text-anchor="middle" fill="#e07a3f" font-weight="600">${v}</text>`).join('');})()}</svg>`,
+    hint:'Probability = PART ÷ WHOLE. The whole is the entire segment WZ.',
+    options:mcBuild(ans,v=>toFracStr(v)+` ≈ ${pct(v)}`,`Whole WZ = ${a} + ${b} + ${c} = ${W}. ${not?`Not on ${seg[1]}: ${W} − ${seg[2]} = ${W-seg[2]}, so P = ${frac(W-seg[2],W)}`:`P = ${seg[2]}/${W}`}${''}.`,
+      [{v:not?seg[2]/W:(W-seg[2])/W,fb:not?'That’s P(on it). “Not on” is everything else: 1 − P(on).':'That’s P(NOT on it).'},{v:seg[2]/(W-seg[2])/ (W/W) ,fb:'The bottom (whole) is the ENTIRE segment, not just the other pieces.'}].filter(t=>t.v<=1),()=>ri(1,W-1)/W)};
+}
+function v4(){
+  const circIn=Math.random()<.6;
+  if(circIn){const r=ri(1,6),s=2*r+2*ri(0,3),Ac=PI*r*r,As=s*s,ans=Ac/As;
+    return {ask:{o:[['P(land INSIDE the circle)',1],['P(land outside the circle)',0,'Read it again: inside or outside?'],['the area of the circle',0,'Area is a step. They want a probability.']]},
+      kind:'mc',prompt:`A dart lands at a random point inside the square. The square has side length ${s}, and the circle inside it has radius ${r}. What is the probability the dart lands <b>inside the circle</b>?`,
+      svg:`<svg viewBox="0 0 170 170" width="170"><rect x="10" y="10" width="150" height="150" fill="#fff" stroke="#1f2a37" stroke-width="2"/><circle cx="85" cy="85" r="${75*2*r/s}" fill="#fbe9dd" stroke="#e07a3f" stroke-width="2"/><line x1="85" y1="85" x2="${85+75*2*r/s}" y2="85" stroke="#1f2a37"/><text x="${85+37*2*r/s}" y="80" text-anchor="middle" font-weight="700">${r}</text><text x="4" y="90" font-weight="700">${s}</text></svg>`,
+      hint:'Circle inside square → P = A(circle) ÷ A(square). Part ÷ whole.',
+      options:mcBuild(ans,pct,`A(circle) = π(${r})² ≈ ${r2(Ac)}. A(square) = ${s}² = ${As}. P = ${r2(Ac)}/${As} ≈ ${pct(ans)}.`,
+        [{v:1-ans,fb:'That’s the chance of landing OUTSIDE the circle.'},{v:PI*4*r*r/As>1?null:PI*4*r*r/As,fb:'Use the radius, not the diameter.'},{v:2*PI*r/As,fb:'Use the AREA of the circle (πr²), not the circumference.'},{v:(2*r)/s*0.5,fb:'Use areas, not lengths.'}].filter(t=>t.v!=null&&t.v<1),()=>Math.random()*0.9+0.05)};}
+  const s=ri(2,8),r=Math.ceil(s*0.75)+ri(1,5),Ac=PI*r*r,ans=s*s/Ac;
+  return {kind:'mc',prompt:`A point is chosen at random inside the circle (radius ${r}). A square with side ${s} is inside the circle. What is the probability the point lands <b>in the square</b>?`,
+    svg:`<svg viewBox="0 0 170 170" width="170"><circle cx="85" cy="85" r="75" fill="#fff" stroke="#1f2a37" stroke-width="2"/><rect x="${85-75*s/r/2}" y="${85-75*s/r/2}" width="${75*s/r}" height="${75*s/r}" fill="#fbe9dd" stroke="#e07a3f" stroke-width="2"/><text x="85" y="${85-75*s/r/2-4}" text-anchor="middle" font-weight="700">${s}</text><line x1="85" y1="85" x2="160" y2="85" stroke="#1f2a37" stroke-dasharray="3 3"/><text x="140" y="80" font-weight="700">${r}</text></svg>`,
+    hint:'Square inside circle → P = A(square) ÷ A(circle).',
+    options:mcBuild(ans,v=>(+v.toFixed(2)).toString()+` (${pct(v)})`,`A(square) = ${s}² = ${s*s}. A(circle) = π(${r})² ≈ ${r2(Ac)}. P = ${s*s}/${r2(Ac)} ≈ ${(+ans.toFixed(2))}.`,
+      [{v:Ac/(s*s)>1?null:Ac/(s*s),fb:'Upside down. The small shape (square) goes on top.'},{v:1-ans,fb:'That’s the chance of NOT landing in the square.'},{v:s*s/(PI*4*r*r),fb:'Use the radius, not the diameter.'},{v:4*s/(2*PI*r),fb:'Use areas, not perimeters.'}].filter(t=>t.v!=null&&t.v<1),()=>Math.random()*0.9+0.05)};
+}
+function v5(){
+  let angs;do{angs=[ri(3,14)*5,ri(3,14)*5,ri(3,14)*5,ri(3,14)*5];}while(angs.reduce((p,q)=>p+q)>=330||angs.reduce((p,q)=>p+q)<200);
+  angs.push(360-angs.reduce((p,q)=>p+q));const cols=['red','blue','green','yellow','orange'],fill={red:'#e57373',blue:'#64b5f6',green:'#81c784',yellow:'#fff176',orange:'#ffb74d'};
+  const two=Math.random()<.35,i=ri(0,4),j=(i+1+ri(0,3))%5,th=two?angs[i]+angs[j]:angs[i],ans=th/360;
+  let a0=0;const wedges=angs.map((d,k)=>{const s0=a0*PI/180,s1=(a0+d)*PI/180,mid=(a0+d/2)*PI/180;a0+=d;const R=75,cx=90,cy=90;return `<path d="M${cx} ${cy} L${cx+R*Math.cos(s0)} ${cy-R*Math.sin(s0)} A${R} ${R} 0 ${d>180?1:0} 0 ${cx+R*Math.cos(s1)} ${cy-R*Math.sin(s1)} Z" fill="${fill[cols[k]]}" stroke="#1f2a37"/><text x="${cx+48*Math.cos(mid)}" y="${cy-48*Math.sin(mid)+4}" text-anchor="middle" font-size="12" font-weight="700">${d}°</text>`;}).join('');
+  const nm=two?`${cols[i]} or ${cols[j]}`:cols[i];
+  return {kind:'mc',prompt:`The spinner is spun once. What is the probability it lands on <b>${nm}</b>? (${cols.map((c,k)=>`${c} = ${angs[k]}°`).join(', ')})`,svg:`<svg viewBox="0 0 180 180" width="180">${wedges}</svg>`,
+    hint:'P = (angle of that part) ÷ 360°. For “or,” add the angles first.',
+    options:mcBuild(ans,v=>pct(v),`${two?`${angs[i]}° + ${angs[j]}° = ${th}°. `:''}P = ${th}/360 ≈ ${pct(ans)}.`,
+      [{v:th/100,fb:'Divide by 360° (a full circle), not 100.'},{v:th/180,fb:'A full circle is 360°, not 180°.'},{v:two?angs[i]/360:1-ans,fb:two?'“Or” means add BOTH colors’ angles.':'That’s the chance of NOT landing there.'}].filter(t=>t.v<=1),()=>ri(5,95)/100)};
+}
+
 /* ---------- curriculum ---------- */
 const LESSONS={
  'L1-1':{name:'1-1 The Geometric System',page:3,video:'undefined terms geometry point line plane',
@@ -866,6 +930,9 @@ const LESSONS={
  'L1T':{name:'How the Module 1 test asks it',page:null,video:'segment addition midpoint',
    ideas:['<b>🚩 #1 rule: “fraction of the way” has THREE steps.</b> (1) Find the change from the start to the end. (2) Take the fraction of it. (3) <b>ADD it to the starting point.</b> Step 3 is the one that got skipped on the retake.','<b>The retake changes the question.</b> Same picture, different ask (RS instead of PS, D→C→E instead of E→D→C). Never reuse an old answer. Read the last sentence every time.','<b>Real objects with two ends</b> (a flag stripe, a ruler edge) are <b>segments</b>, not lines.','<b>≅ means “congruent” = the same length.</b> If AB ≅ BC, set AB = BC and solve.','<b>“B is between A and C”</b> → AB + BC = AC (the pieces add up to the whole).','<b>“R is the midpoint of PS”</b> → PR = RS, and PS = 2 × PR.','<b>Ratio a:b</b> → split into a + b equal parts. 1:4 means 5 parts, so AB is 1/5 of the whole.','<b>“k of the distance from P to Q”</b> → start at P, then move k of the length.','<b>The wrong answer choices are the usual mistakes:</b> x instead of the length, half instead of the whole, measuring from the wrong end. Before you pick, reread the LAST sentence: did you find what it asks for?','Word problem? Sketch it first. Trace the path with your finger.'],
    ex:'R is the midpoint of PS, PR = 7x − 5, RS = 4(x + 1).<br>Distribute: 4x + 4. Set equal: 7x − 5 = 4x + 4 → 3x = 9 → x = 3.<br>PR = 16. <b>PS = 32</b> (not 3, not 16!)'},
+ 'LC':{name:'Circles: area, sectors & probability',page:null,video:'area of a sector',
+   ideas:['<b>Circumference</b> (distance around): C = 2πr. <b>Area</b> (space inside): A = πr². Given the diameter? Cut it in half first.','<b>Sector</b> = a slice of the circle: A = (angle/360) × πr². It’s just a fraction of the whole circle.','<b>Equal slices:</b> 6 equal sectors → each is 1/6 of the area.','<b>Probability with shapes = PART ÷ WHOLE.</b> On a segment, use lengths. On a dartboard, use areas.','Circle inside a square → A(circle) ÷ A(square). Square inside a circle → A(square) ÷ A(circle). The small shape goes on top.','<b>Spinner:</b> P = angle ÷ 360°.'],
+   ex:'Circle with d = 24 ft → r = 12 → A = π(12)² = 144π ≈ 452.39 ft²<br>A 51° sector with r = 2 m: (51/360) × π(2)² ≈ 1.78 m²<br>Circle r = 2 inside an 8 × 8 square: P = 4π/64 ≈ 20%'},
  'L2-3':{name:'2-3 Two-Dimensional Figures',page:85,video:'perimeter and area on coordinate plane',
    ideas:['A <b>polygon</b> is a closed figure made of segments. Name it by its number of sides: triangle 3, quadrilateral 4, pentagon 5, hexagon 6, octagon 8.','<b>Regular</b> = all sides and all angles equal. <b>Concave</b> = it “caves in”; <b>convex</b> = it doesn’t.','On a coordinate plane: count grid units for horizontal/vertical sides; use the distance formula for slanted sides.','<b>Perimeter</b> = distance around. <b>Area</b>: rectangle = l × w, triangle = ½ × b × h.'],
    ex:'Triangle A(0, 0), B(6, 0), C(0, 8): AB = 6, AC = 8, BC = √(36 + 64) = 10<br>Perimeter = <b>24</b>, Area = ½ × 6 × 8 = <b>24</b>'},
@@ -930,6 +997,11 @@ const SKILLS={
  t14:{name:'Test-style: fraction of the distance (map)',lesson:'L1T',gen:t14},
  t15:{name:'Test-style: fraction/ratio on a grid (picture)',lesson:'L1T',gen:t15},
  t16:{name:'Test-style: map word problem (type the point)',lesson:'L1T',gen:t16},
+ v1:{name:'Circle area & circumference',lesson:'LC',gen:v1},
+ v2:{name:'Area of a sector',lesson:'LC',gen:v2},
+ v3:{name:'Probability on a segment (part ÷ whole)',lesson:'LC',gen:v3},
+ v4:{name:'Probability with areas (dartboards)',lesson:'LC',gen:v4},
+ v5:{name:'Spinner probability (angle ÷ 360)',lesson:'LC',gen:v5},
  u1:{name:'Test-style: Angle Addition (find x or an angle)',lesson:'U2A',gen:u1},
  u2:{name:'Test-style: angle bisectors',lesson:'U2A',gen:u2},
  u3:{name:'Test-style: complementary & supplementary',lesson:'U2P',gen:u3},
@@ -961,9 +1033,10 @@ const SESSIONS=[
  {id:'N3',wk:'W2',title:'2-3 & 2-4: Polygons & transformations',sub:'Tue (do with 2-5 & 2-6)',learn:['L2-3','L2-4'],skills:['w23','a5','w24','w24'],n:10},
  {id:'N4',wk:'W2',title:'2-5 & 2-6: Three-dimensional figures',sub:'Tue',learn:['L2-5','L2-6'],skills:['w25','w25','b26'],n:10},
  {id:'N5',wk:'W2',title:'2-7 & 2-8: Precision & significant figures',sub:'Wed, first',learn:['L2-7','L2-8'],skills:['b27','w27','w28','w28'],n:10},
- {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'Wed, right after 2-7 & 2-8. Then review every miss.',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'NC',wk:'W2',title:'Circles: area, sectors & probability',sub:'London asked for this one! Tue night or Wed',learn:['LC'],skills:['v1','v2','v2','v3','v4','v5'],n:10},
+ {id:'N6',wk:'W2',title:'Module 2 practice test #1',sub:'Wed, right after 2-7 & 2-8. Then review every miss.',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w25','b26','b27','w27','w28','v1','v2','v4'],n:16},
  {id:'N7',wk:'W2',title:'Mixed review: angles (the biggest part of Module 2)',sub:'Wed, if time: angles are the biggest part of the test',learn:null,skills:['u1','u2','u3','u4','u5'],n:12},
- {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'Optional extra check. Aim for 12/15',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w24','w25','b26','b27','w27','w28','w28'],n:15},
+ {id:'N8',wk:'W2',title:'Module 2 practice test #2',sub:'Optional extra check. Aim for 12/15',learn:null,test:true,skills:['u1','u2','u3','u4','u5','a5','w23','w24','w25','b26','b27','w27','w28','v1','v2','v4'],n:16},
  {id:'T0',wk:'W0',title:'Fix-it: ADD the starting point',sub:'Her #1 retake mistake (cost 4 points). Fraction of the way on a grid.',learn:['L1T'],skills:['t15','t15','t16','t16','t14'],n:10},
  {id:'T1',wk:'W0',title:'Test-style 1: points, lines, planes & paths',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t1','t2','t2','t7','t3'],n:10},
  {id:'T2',wk:'W0',title:'Test-style 2: segment algebra (≅, between, midpoint)',sub:'Multiple choice like the real test',learn:['L1T'],skills:['t4','t5','t6','t13'],n:10},
